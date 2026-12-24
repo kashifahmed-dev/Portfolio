@@ -1,0 +1,50 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { Geist, Geist_Mono } from "next/font/google";
+import PortfolioShell from "./components/PortfolioShell";
+import "./globals.css";
+
+const geistSans = Geist({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-geist-sans",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Kashif Ahmead | Full-Stack & Systems Developer",
+  description:
+    "Full-stack and systems developer in Dehradun building production web software, typed backend APIs, and local-first desktop tooling with TypeScript, Next.js, Node.js, Python, and C#.",
+  openGraph: {
+    title: "Kashif Ahmead | Full-Stack & Systems Developer",
+    description:
+      "Production web software, typed backend APIs, and local-first desktop tooling. Seeking paid software engineering internships for 2026.",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F1F0EC",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable}`}
+    >
+      <body>
+        <PortfolioShell>{children}</PortfolioShell>
+      </body>
+    </html>
+  );
+}
