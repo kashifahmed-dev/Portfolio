@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { useMonochromeTheme } from "@/app/components/PortfolioShell";
 
@@ -8,19 +8,26 @@ interface HeroBackdropProps {
   activeNode: string | null;
 }
 
-const LEFT_BEAMS = [
-  { id: "ts", d: "M 265 182 L 352 182 L 424 236", cx: 424, cy: 236, delay: "0s" },
-  { id: "react", d: "M 245 332 L 336 332 L 378 356", cx: 378, cy: 356, delay: "0.9s" },
-  { id: "js", d: "M 245 482 L 336 482 L 378 456", cx: 378, cy: 456, delay: "1.8s" },
-  { id: "nextjs", d: "M 265 632 L 352 632 L 424 576", cx: 424, cy: 576, delay: "2.7s" },
-];
+interface MeasuredBeam {
+  id: string;
+  d: string;
+  sx: number;
+  sy: number;
+  cx: number;
+  cy: number;
+  delay: string;
+}
 
-const RIGHT_BEAMS = [
-  { id: "csharp", d: "M 1175 182 L 1088 182 L 1016 236", cx: 1016, cy: 236, delay: "0.45s" },
-  { id: "python", d: "M 1195 332 L 1104 332 L 1062 356", cx: 1062, cy: 356, delay: "1.35s" },
-  { id: "electron", d: "M 1195 482 L 1104 482 L 1062 456", cx: 1062, cy: 456, delay: "2.25s" },
-  { id: "mcp", d: "M 1175 632 L 1088 632 L 1016 576", cx: 1016, cy: 576, delay: "3.15s" },
-];
+const BEAM_DELAYS: Record<string, string> = {
+  ts: "0s",
+  react: "0.9s",
+  js: "1.8s",
+  nextjs: "2.7s",
+  csharp: "0.45s",
+  python: "1.35s",
+  electron: "2.25s",
+  mcp: "3.15s",
+};
 
 /**
  * Combines React Bits DotGrid + Radar concentric drafting rings
@@ -31,6 +38,8 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
   const pointerRef = useRef({ x: -9999, y: -9999 });
   const reducedMotion = usePrefersReducedMotion();
   const { theme } = useMonochromeTheme();
+  const [heroSize, setHeroSize] = useState({ w: 0, h: 0 });
+  const [beams, setBeams] = useState<MeasuredBeam[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -81,7 +90,6 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
           const dy = y - py;
           const distSq = dx * dx + dy * dy;
 
-          // Subtle autonomous traveling wave across the blueprint dot field
           const wave = reducedMotion ? 0 : Math.sin(x * 0.008 + y * 0.006 - t * 1.15) * 0.5 + 0.5;
           let alpha = 0.055 + wave * 0.055;
           let r = 0.85;
@@ -112,7 +120,108 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [reducedMotion, theme]);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const section = canvas?.parentElement;
+    if (!section) return;
 
+    const measure = () => {
+      const sRect = section.getBoundingClientRect();
+      const w = sRect.width;
+      const h = sRect.height;
+      if (w <= 0 || h <= 0) return;
+
+      setHeroSize({ w, h });
+
+      const scale = Math.max(w / 1440, h / 820);
+      const radarCx = w / 2;
+      const radarCy = h / 2 + (405 - 410) * scale;
+      const candidateRings = [348 * scale, 292 * scale, 248 * scale];
+
+      const nodes = section.querySelectorAll<HTMLElement>("[data-tech-node]");
+      const next: MeasuredBeam[] = [];
+
+      nodes.forEach((el) => {
+        const id = el.dataset.techNode;
+        const side = el.dataset.techSide;
+        if (!id || (side !== "left" && side !== "right")) return;
+
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        let floatY = 0;
+        const floatParent = el.closest<HTMLElement>(".animate-node-float");
+        if (floatParent) {
+          const tf = window.getComputedStyle(floatParent).transform;
+          if (tf && tf !== "none") {
+            floatY = new DOMMatrix(tf).m42;
+          }
+        }
+
+        const sy = rect.top - sRect.top + rect.height / 2 - floatY;
+        const sx =
+          side === "left"
+            ? rect.right - sRect.left + 8
+            : rect.left - sRect.left - 8;
+
+        let cx = sx;
+        let cy = sy;
+        let matched = false;
+
+        for (const ringR of candidateRings) {
+          const rawTargetY = sy + (radarCy - sy) * 0.22;
+          const maxDy = ringR * 0.88;
+          const clampedDy = Math.max(-maxDy, Math.min(maxDy, rawTargetY - radarCy));
+          const dxRing = Math.sqrt(Math.max(0, ringR * ringR - clampedDy * clampedDy));
+          const endX = side === "left" ? radarCx - dxRing : radarCx + dxRing;
+          const avail = side === "left" ? endX - sx : sx - endX;
+          if (avail >= 36) {
+            cx = endX;
+            cy = radarCy + clampedDy;
+            matched = true;
+            break;
+          }
+        }
+
+        if (!matched) {
+          const fallbackLen = Math.max(24, Math.abs(radarCx - sx) * 0.35);
+          cx = side === "left" ? sx + fallbackLen : sx - fallbackLen;
+          cy = sy;
+        }
+
+        const elbowX = sx + (cx - sx) * 0.56;
+        const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${elbowX.toFixed(1)} ${sy.toFixed(1)} L ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+
+        next.push({
+          id,
+          d,
+          sx,
+          sy,
+          cx,
+          cy,
+          delay: BEAM_DELAYS[id] ?? "0s",
+        });
+      });
+
+      setBeams(next);
+    };
+
+    let rafId = requestAnimationFrame(measure);
+    const onResize = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(measure);
+    };
+
+    const ro = new ResizeObserver(onResize);
+    ro.observe(section);
+    window.addEventListener("resize", onResize, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
   return (
     <>
       {/* React Bits-inspired interactive monochrome DotGrid */}
@@ -122,7 +231,7 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
         className="pointer-events-none absolute inset-0 h-full w-full opacity-90"
       />
 
-      {/* Concentric rotating Radar drafting rings + AnimatedBeam leader pulses */}
+      {/* Concentric rotating Radar drafting rings */}
       <svg
         aria-hidden="true"
         viewBox="0 0 1440 820"
@@ -179,10 +288,16 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
         <line x1="56" y1="405" x2="1384" y2="405" stroke="var(--rule)" strokeWidth="1" strokeDasharray="2 7" />
         <line x1="270" y1="24" x2="1170" y2="786" stroke="var(--rule)" strokeWidth="1" strokeDasharray="2 7" opacity="0.55" />
         <line x1="1170" y1="24" x2="270" y2="786" stroke="var(--rule)" strokeWidth="1" strokeDasharray="2 7" opacity="0.55" />
+      </svg>
 
-        {/* Left & Right AnimatedBeam leader lines (desktop) */}
-        <g className="hidden lg:block">
-          {[...LEFT_BEAMS, ...RIGHT_BEAMS].map((beam) => {
+      {/* Dynamically aligned AnimatedBeam leader lines (desktop) */}
+      {heroSize.w > 0 && heroSize.h > 0 && beams.length > 0 && (
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${heroSize.w} ${heroSize.h}`}
+          className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+        >
+          {beams.map((beam) => {
             const isHot = activeNode === beam.id;
             return (
               <g key={beam.id}>
@@ -209,7 +324,15 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
                     } as React.CSSProperties
                   }
                 />
-                {/* Anchor ring node */}
+                {/* Box-side connector dot */}
+                <circle
+                  cx={beam.sx}
+                  cy={beam.sy}
+                  r={isHot ? "3" : "2"}
+                  fill={isHot ? "var(--ink)" : "var(--rule-strong)"}
+                  opacity={isHot ? 0.95 : 0.75}
+                />
+                {/* Radar-side anchor ring node */}
                 <circle
                   cx={beam.cx}
                   cy={beam.cy}
@@ -228,8 +351,8 @@ export default function HeroBackdrop({ activeNode }: HeroBackdropProps) {
               </g>
             );
           })}
-        </g>
-      </svg>
+        </svg>
+      )}
     </>
   );
 }

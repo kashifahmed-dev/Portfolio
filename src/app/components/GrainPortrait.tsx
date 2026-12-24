@@ -14,9 +14,11 @@ interface PortraitGrain {
   vy: number;
   radius: number;
   alpha: number;
+  bucket: number;
   loose: boolean;
   settledAt: number;
   returning: boolean;
+  isIntro: boolean;
   returnStart: number;
   returnFromX: number;
   returnFromY: number;
@@ -24,14 +26,8 @@ interface PortraitGrain {
 }
 
 const PORTRAIT_SRC = "/portrait-cutout.png";
+const ALPHA_BUCKETS = 16;
 
-/**
- * Pure interactive grain-compiled portrait using the background-removed cutout.
- * - Zero rectangular backdrop or boxy dust cloud.
- * - Forms organically from scattered circular grain on first load.
- * - Swipe to slice/break grains with gravity; click to shatter & rebuild,
- *   matching the interactive physics of GravityLetters.
- */
 export default function GrainPortrait() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<PortraitGrain[]>([]);
@@ -41,7 +37,6 @@ export default function GrainPortrait() {
 
   useEffect(() => {
     if (reducedMotion) return;
-
     let cancelled = false;
     let rafId = 0;
 
@@ -62,14 +57,16 @@ export default function GrainPortrait() {
       canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Sample the transparent cutout silhouette at high resolution
-      const sampleW = 190;
-      const sampleH = 190;
+      const sampleW = 240;
+      const sampleH = 240;
       const off = document.createElement("canvas");
       off.width = sampleW;
       off.height = sampleH;
       const octx = off.getContext("2d", { willReadFrequently: true });
       if (!octx) return;
+
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = "high";
 
       const scale = Math.min((sampleW * 0.94) / img.width, (sampleH * 0.94) / img.height);
       const drawW = img.width * scale;
@@ -84,45 +81,79 @@ export default function GrainPortrait() {
       const hasTransparency = cornerAlpha < 180;
       const isWhiteBg = !hasTransparency && cornerLum > 230;
 
+      const totalPx = sampleW * sampleH;
+      const lumMap = new Float32Array(totalPx);
+      const alphaMap = new Uint8Array(totalPx);
+
+      for (let i = 0; i < totalPx; i++) {
+        const idx = i * 4;
+        const a = data[idx + 3];
+        const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        lumMap[i] = lum;
+        alphaMap[i] = isWhiteBg && lum > 242 ? 0 : a;
+      }
+
       const grains: PortraitGrain[] = [];
-      const now = performance.now();
       const centerX = cssW * 0.5;
       const centerY = cssH * 0.5;
+      const step = 1.55;
 
-      // Stratified jittered sampling strictly inside the opaque cutout silhouette
-      // (eliminates any boxy grid pattern while preserving crisp facial & shirt detail)
-      const step = 2.05;
       for (let py = 1; py < sampleH - 1; py += step) {
         for (let px = 1; px < sampleW - 1; px += step) {
-          const sx = Math.min(sampleW - 1, Math.floor(px));
-          const sy = Math.min(sampleH - 1, Math.floor(py));
-          const idx = (sy * sampleW + sx) * 4;
-          const a = data[idx + 3];
-          if (a < 45) continue;
+          const sx = Math.min(sampleW - 2, Math.max(1, Math.round(px)));
+          const sy = Math.min(sampleH - 2, Math.max(1, Math.round(py)));
+          const pIdx = sy * sampleW + sx;
+          if (alphaMap[pIdx] < 45) continue;
 
-          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          if (isWhiteBg && lum > 242) continue;
+          const centerLum = lumMap[pIdx];
+          let sumLum = 0;
+          let count = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            const row = (sy + ky) * sampleW;
+            for (let kx = -1; kx <= 1; kx++) {
+              const nIdx = row + sx + kx;
+              if (alphaMap[nIdx] >= 45) {
+                sumLum += lumMap[nIdx];
+                count++;
+              }
+            }
+          }
+          const avgLum = count > 0 ? sumLum / count : centerLum;
+          const detail = centerLum - avgLum;
+          const sharpLum = Math.max(0, Math.min(255, centerLum + detail * 1.25));
+          const edgeMag = Math.min(1, Math.abs(detail) / 48);
 
-          const normLum = lum / 255;
-          // Boost facial & fabric contrast so monochrome portrait reads crisply purely in grain
-          const tone = theme === "dark" ? Math.pow(normLum, 0.78) : Math.pow(1 - normLum, 0.82);
+          const normLum = sharpLum / 255;
+          const contrasted = Math.max(0, Math.min(1, (normLum - 0.5) * 1.26 + 0.5));
+          const baseTone =
+            theme === "dark" ? Math.pow(contrasted, 0.8) : Math.pow(1 - contrasted, 0.84);
+          const tone = Math.min(1, baseTone + edgeMag * 0.22);
 
-          // Keep even deep shadow silhouette areas subtly defined so hair & dark shirt stay sculptural
-          if (tone < 0.06 && Math.random() > 0.32) continue;
+          if (tone < 0.05 && Math.random() > 0.35) continue;
 
-          const jitterX = (Math.random() - 0.5) * step * 0.72;
-          const jitterY = (Math.random() - 0.5) * step * 0.72;
+          const jitterX = (Math.random() - 0.5) * step * 0.24;
+          const jitterY = (Math.random() - 0.5) * step * 0.24;
           const homeX = ((px + jitterX) / sampleW) * cssW;
           const homeY = ((py + jitterY) / sampleH) * cssH;
 
-          // Organic radial scatter on initial load (zero rectangular frame)
-          const angle = Math.atan2(homeY - centerY, homeX - centerX) + (Math.random() - 0.5) * 1.3;
-          const dist = 90 + Math.random() * 190;
-          const startX = homeX + Math.cos(angle) * dist;
-          const startY = homeY + Math.sin(angle) * dist;
+          const angle =
+            Math.atan2(homeY - centerY, homeX - centerX) + (Math.random() - 0.5) * 1.6;
+          const dist = 75 + Math.random() * 145;
+          const startX = Math.max(12, Math.min(cssW - 12, homeX + Math.cos(angle) * dist));
+          const startY = Math.max(12, Math.min(cssH - 12, homeY + Math.sin(angle) * dist));
 
-          const radius = 0.72 + tone * 0.92;
-          const alpha = Math.min(0.96, 0.16 + tone * 0.8);
+          const radius = 0.56 + tone * 0.78;
+          const alpha = Math.min(0.98, 0.2 + tone * 0.78);
+          const bucket = Math.min(
+            ALPHA_BUCKETS - 1,
+            Math.max(0, Math.floor(alpha * ALPHA_BUCKETS))
+          );
+
+          const normDist = Math.min(
+            1,
+            Math.hypot(homeX - centerX, homeY - centerY) / (cssW * 0.5)
+          );
+          const delayMs = 120 + normDist * 260 + Math.random() * 240;
 
           grains.push({
             homeX,
@@ -133,29 +164,57 @@ export default function GrainPortrait() {
             vy: 0,
             radius,
             alpha,
+            bucket,
             loose: true,
             settledAt: 0,
             returning: true,
-            returnStart: now,
+            isIntro: true,
+            returnStart: 0,
             returnFromX: startX,
             returnFromY: startY,
-            delayMs: Math.random() * 340,
+            delayMs,
           });
         }
       }
 
       particlesRef.current = grains;
-
       const rgb = theme === "dark" ? "244, 243, 239" : "12, 12, 14";
       const looseRgb = theme === "dark" ? "166, 165, 159" : "98, 97, 92";
+      const bucketStyles = Array.from({ length: ALPHA_BUCKETS }, (_, b) => {
+        const a = Math.min(1, (b + 0.5) / ALPHA_BUCKETS);
+        return `rgba(${rgb}, ${a.toFixed(3)})`;
+      });
+      const looseBucketStyles = Array.from({ length: ALPHA_BUCKETS }, (_, b) => {
+        const a = Math.min(1, (b + 0.5) / ALPHA_BUCKETS);
+        return `rgba(${looseRgb}, ${a.toFixed(3)})`;
+      });
+
       const floorY = cssH - 4;
       const g = 0.22;
       const healMs = 850;
       const rebuildMs = 920;
+      const introMs = 1350;
+      let introStartedAt: number | null = null;
+
+      const settledBuckets: PortraitGrain[][] = Array.from({ length: ALPHA_BUCKETS }, () => []);
+      const looseBuckets: PortraitGrain[][] = Array.from({ length: ALPHA_BUCKETS }, () => []);
 
       const tick = (frameNow: number) => {
         if (cancelled) return;
+        if (introStartedAt === null) {
+          introStartedAt = frameNow;
+          const initList = particlesRef.current;
+          for (let i = 0; i < initList.length; i++) {
+            initList[i].returnStart = frameNow;
+          }
+        }
+
         ctx.clearRect(0, 0, cssW, cssH);
+
+        for (let b = 0; b < ALPHA_BUCKETS; b++) {
+          settledBuckets[b].length = 0;
+          looseBuckets[b].length = 0;
+        }
 
         const list = particlesRef.current;
         for (let i = 0; i < list.length; i++) {
@@ -163,9 +222,10 @@ export default function GrainPortrait() {
 
           if (p.returning) {
             const elapsed = frameNow - p.returnStart - p.delayMs;
+            const duration = p.isIntro ? introMs : rebuildMs;
             if (elapsed > 0) {
-              const progress = Math.min(1, elapsed / rebuildMs);
-              const eased = 1 - Math.pow(1 - progress, 3);
+              const progress = Math.min(1, elapsed / duration);
+              const eased = 1 - Math.pow(1 - progress, 4);
               p.x = p.returnFromX + (p.homeX - p.returnFromX) * eased;
               p.y = p.returnFromY + (p.homeY - p.returnFromY) * eased;
               if (progress >= 1) {
@@ -175,6 +235,7 @@ export default function GrainPortrait() {
                 p.vy = 0;
                 p.loose = false;
                 p.returning = false;
+                p.isIntro = false;
                 p.settledAt = 0;
                 p.delayMs = 0;
               }
@@ -203,6 +264,7 @@ export default function GrainPortrait() {
                   p.settledAt = frameNow;
                 } else if (frameNow - p.settledAt >= healMs) {
                   p.returning = true;
+                  p.isIntro = false;
                   p.returnStart = frameNow;
                   p.returnFromX = p.x;
                   p.returnFromY = p.y;
@@ -212,10 +274,37 @@ export default function GrainPortrait() {
             }
           }
 
-          ctx.fillStyle = `rgba(${p.loose && !p.returning ? looseRgb : rgb}, ${p.alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
+          if (p.loose && !p.returning) {
+            looseBuckets[p.bucket].push(p);
+          } else {
+            settledBuckets[p.bucket].push(p);
+          }
+        }
+
+        for (let b = 0; b < ALPHA_BUCKETS; b++) {
+          const group = settledBuckets[b];
+          if (group.length > 0) {
+            ctx.fillStyle = bucketStyles[b];
+            ctx.beginPath();
+            for (let i = 0; i < group.length; i++) {
+              const p = group[i];
+              ctx.moveTo(p.x + p.radius, p.y);
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            }
+            ctx.fill();
+          }
+
+          const lGroup = looseBuckets[b];
+          if (lGroup.length > 0) {
+            ctx.fillStyle = looseBucketStyles[b];
+            ctx.beginPath();
+            for (let i = 0; i < lGroup.length; i++) {
+              const p = lGroup[i];
+              ctx.moveTo(p.x + p.radius, p.y);
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            }
+            ctx.fill();
+          }
         }
 
         rafId = requestAnimationFrame(tick);
@@ -258,6 +347,7 @@ export default function GrainPortrait() {
       if (dx * dx + dy * dy <= radiusSq) {
         p.loose = true;
         p.returning = false;
+        p.isIntro = false;
         p.settledAt = 0;
         p.delayMs = 0;
         p.vx = vx * 2.1 + (Math.random() - 0.5) * 1.8;
@@ -284,6 +374,7 @@ export default function GrainPortrait() {
         const p = list[i];
         if (p.loose) {
           p.returning = true;
+          p.isIntro = false;
           p.returnStart = now;
           p.returnFromX = p.x;
           p.returnFromY = p.y;
@@ -298,6 +389,7 @@ export default function GrainPortrait() {
         const dist = Math.hypot(dx, dy) || 1;
         p.loose = true;
         p.returning = false;
+        p.isIntro = false;
         p.settledAt = 0;
         p.delayMs = 0;
         p.vx = (dx / dist) * (1.2 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.4;
@@ -318,7 +410,7 @@ export default function GrainPortrait() {
           fill
           priority
           sizes="(max-width: 640px) 320px, (max-width: 1024px) 400px, 460px"
-          className="object-contain grayscale contrast-[1.12]"
+          className="object-contain grayscale contrast-[1.15]"
         />
       ) : (
         <canvas

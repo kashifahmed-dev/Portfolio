@@ -218,6 +218,8 @@ export default function HeroSection() {
                   </div>
                 </div>
                 <div
+                  data-tech-node={node.id}
+                  data-tech-side="left"
                   className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
@@ -248,6 +250,8 @@ export default function HeroSection() {
                 className="animate-node-float group flex cursor-default items-center justify-start gap-4"
               >
                 <div
+                  data-tech-node={node.id}
+                  data-tech-side="right"
                   className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
