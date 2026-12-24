@@ -1,212 +1,156 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { SITE_LINKS } from "@/data/portfolio";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import BorderBeam from "@/components/tech/BorderBeam";
+import { useMonochromeTheme } from "./PortfolioShell";
 
-const NAV_LINKS = [
-  { label: "Work", href: "#work", id: "work" },
-  { label: "Engineering", href: "#engineering", id: "engineering" },
-  { label: "Stack", href: "#stack", id: "stack" },
-  { label: "About", href: "#about", id: "about" },
-  { label: "Contact", href: "#contact", id: "contact" },
-] as const;
+const NAV_ITEMS = [
+  { label: "HOME", href: "#hero", active: true },
+  { label: "WORK", href: "https://github.com/kashifahmed-dev?tab=repositories", external: true },
+  { label: "ENGINEERING", href: "https://github.com/kashifahmed-dev/nexus", external: true },
+  { label: "STACK", href: "#stack-nodes" },
+  { label: "ABOUT", href: "#hero" },
+];
 
 export default function Navbar() {
-  const [activeId, setActiveId] = useState<string>("");
-  const [sheetOpen, setSheetOpen] = useState(false);
-
-  useEffect(() => {
-    const sections = NAV_LINKS.map((l) => document.getElementById(l.id)).filter(
-      Boolean,
-    ) as HTMLElement[];
-    if (sections.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      { rootMargin: "-20% 0px -65% 0px", threshold: [0.1, 0.35, 0.6] },
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!sheetOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSheetOpen(false);
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [sheetOpen]);
+  const { theme, toggleTheme } = useMonochromeTheme();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#0A0A0A]/14 bg-[#F1F0EC]/95 backdrop-blur-sm">
-      <nav
-        aria-label="Primary"
-        className="container-x flex h-[72px] items-center justify-between gap-4"
-      >
-        {/* Simple typographic KA identity */}
-        <a
-          href="#top"
-          aria-label="Kashif Ahmead — Home"
-          className="group inline-flex min-h-[44px] items-center gap-3 pr-2"
+    <header className="sticky top-0 z-40 h-[72px] w-full border-b border-[var(--rule)] bg-[var(--bg)]/92 backdrop-blur-md">
+      <div className="relative grid h-full w-full grid-cols-[1fr_auto] items-stretch lg:grid-cols-[290px_1fr_250px]">
+        {/* Corner crosshairs */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-[7px] left-[10px] font-mono text-[11px] leading-none text-[var(--subtle)]"
         >
-          <span
-            aria-hidden="true"
-            className="grid h-8 w-8 shrink-0 place-items-center border border-[#0A0A0A] bg-[#0A0A0A] font-mono text-[12px] font-medium tracking-[0.06em] text-[#F1F0EC] transition-colors duration-200 group-hover:bg-transparent group-hover:text-[#0A0A0A]"
-          >
-            KA
+          +
+        </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-[7px] right-[10px] font-mono text-[11px] leading-none text-[var(--subtle)]"
+        >
+          +
+        </span>
+
+        {/* Brand cell with larger auto-animated KA monogram badge */}
+        <a
+          href="#hero"
+          className="group flex items-center gap-3.5 px-4 sm:px-6 lg:border-r lg:border-[var(--rule)]"
+          aria-label="Kashif Ahmead — Home"
+        >
+          <span className="relative flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)]">
+            <BorderBeam duration={5.5} />
+            <svg
+              width="34"
+              height="24"
+              viewBox="0 0 28 20"
+              fill="none"
+              aria-hidden="true"
+              className="relative z-10 text-[var(--ink)] transition-transform duration-300 group-hover:scale-105"
+            >
+              <path
+                d="M1.5 18.5V1.5H5.2V8.6L11.6 1.5H16L8.8 9.4L16.3 18.5H11.8L5.2 10.6V18.5H1.5Z"
+                fill="currentColor"
+              />
+              <path
+                d="M15.4 18.5L20.8 1.5H24.2L27.8 18.5H24.4L23.5 14.2H19.2L18 18.5H15.4ZM20.1 11.4H23L21.9 5.8L20.1 11.4Z"
+                fill="currentColor"
+              />
+            </svg>
           </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[14px] font-semibold tracking-[-0.02em] text-[#0A0A0A]">
-              Kashif Ahmead
+          <div className="flex flex-col leading-tight">
+            <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--ink)]">
+              KASHIF AHMEAD {"//"}
             </span>
-            <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[#62615C]">
-              Field Notes · 2026
+            <span className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">
+              SYS_ENG {"//"} [2026]
             </span>
-          </span>
+          </div>
         </a>
 
-        {/* Primary Desktop Links */}
-        <ul className="hidden md:flex items-center gap-1 text-[14px] font-medium">
-          {NAV_LINKS.map((link) => {
-            const isActive = activeId === link.id;
-            return (
-              <li key={link.id}>
-                <a
-                  href={link.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "relative inline-flex min-h-[44px] items-center px-3.5 transition-colors duration-200",
-                    isActive
-                      ? "text-[#0A0A0A]"
-                      : "text-[#62615C] hover:text-[#0A0A0A]",
-                  )}
-                >
-                  {link.label}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "absolute inset-x-3.5 bottom-2.5 h-px bg-[#0A0A0A] transition-opacity duration-200",
-                      isActive ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        {/* Center nav cell (desktop) */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden items-center justify-center gap-1 px-4 lg:flex"
+        >
+          {NAV_ITEMS.map((item, idx) => (
+            <div key={item.label} className="flex items-center">
+              {idx > 0 && (
+                <span aria-hidden="true" className="mx-2 h-3 w-px bg-[var(--rule)]" />
+              )}
+              <a
+                href={item.href}
+                target={item.external ? "_blank" : undefined}
+                rel={item.external ? "noopener noreferrer" : undefined}
+                className={
+                  item.active
+                    ? "rounded-full bg-[var(--pill-bg)] px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.12em] text-[var(--pill-ink)] transition-opacity hover:opacity-90"
+                    : "rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                }
+              >
+                {item.label}
+              </a>
+            </div>
+          ))}
+        </nav>
 
-        {/* Right: Availability + Mobile Sheet Trigger */}
-        <div className="flex items-center gap-3">
-          <a
-            href="#contact"
-            className="hidden sm:inline-flex min-h-[44px] items-center gap-2 border border-[#0A0A0A]/16 px-3.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#0A0A0A] transition-colors duration-200 hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F1F0EC]"
+        {/* Right utility cell */}
+        <div className="flex items-center justify-end gap-2.5 px-4 sm:px-5 lg:border-l lg:border-[var(--rule)]">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light monochrome theme" : "Switch to dark monochrome theme"}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-[var(--rule)] text-[var(--ink)] transition-colors hover:border-[var(--rule-strong)] hover:bg-[var(--surface)]"
           >
-            <span
-              aria-hidden="true"
-              className="inline-block h-1.5 w-1.5 bg-current"
-            />
-            <span>Internships 2026</span>
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          <a
+            href="mailto:kashif.ahmead@itmdrdn.in?subject=Engineering%20Opportunity"
+            className="relative hidden h-10 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-4 font-mono text-[11px] tracking-[0.12em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--bg)] sm:inline-flex"
+          >
+            <BorderBeam duration={7} delay={1.5} />
+            <span className="relative z-10">GET IN TOUCH</span>
           </a>
 
           <button
             type="button"
-            onClick={() => setSheetOpen(true)}
-            aria-expanded={sheetOpen}
-            aria-controls="mobile-nav-sheet"
-            aria-label="Open navigation menu"
-            className="inline-flex h-11 w-11 items-center justify-center border border-[#0A0A0A]/20 text-[#0A0A0A] transition-colors duration-200 hover:border-[#0A0A0A] md:hidden cursor-pointer"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[3px] border border-[var(--rule)] text-[var(--ink)] lg:hidden"
           >
-            <Menu className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
-      </nav>
+      </div>
 
-      {/* Accessible Mobile Navigation Sheet */}
-      {sheetOpen && (
-        <div
-          className="fixed inset-0 z-50 md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Site navigation"
-          id="mobile-nav-sheet"
-        >
-          <div
-            className="fixed inset-0 bg-[#0A0A0A]/45"
-            onClick={() => setSheetOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="fixed inset-y-0 right-0 flex w-full max-w-[320px] flex-col justify-between border-l border-[#0A0A0A]/14 bg-[#F1F0EC] p-6">
-            <div>
-              <div className="flex items-center justify-between border-b border-[#0A0A0A]/14 pb-4">
-                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#62615C]">
-                  Navigation
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSheetOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="inline-flex h-11 w-11 items-center justify-center border border-[#0A0A0A]/20 text-[#0A0A0A] cursor-pointer"
-                >
-                  <X className="h-[18px] w-[18px]" strokeWidth={1.6} />
-                </button>
-              </div>
-
-              <ul className="mt-4 flex flex-col">
-                {NAV_LINKS.map((link, idx) => (
-                  <li key={link.id} className="border-b border-[#0A0A0A]/10">
-                    <a
-                      href={link.href}
-                      onClick={() => setSheetOpen(false)}
-                      className="flex min-h-[48px] items-center justify-between text-[16px] font-medium text-[#0A0A0A]"
-                    >
-                      <span>{link.label}</span>
-                      <span className="font-mono text-[11px] text-[#62615C]">
-                        0{idx + 1}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-3 border-t border-[#0A0A0A]/14 pt-5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#62615C]">
-              <div className="flex items-center gap-2 text-[#0A0A0A]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 bg-[#0A0A0A]" />
-                <span>Open to 2026 internships</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <a
-                  href={`mailto:${SITE_LINKS.email}`}
-                  className="min-h-[44px] inline-flex items-center text-[#0A0A0A] underline underline-offset-4"
-                >
-                  {SITE_LINKS.email}
-                </a>
-                <a
-                  href={SITE_LINKS.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-h-[44px] inline-flex items-center text-[#0A0A0A] underline underline-offset-4"
-                >
-                  github.com/kashifahmed-dev
-                </a>
-              </div>
-            </div>
-          </div>
+      {/* Mobile menu drawer */}
+      {mobileOpen && (
+        <div className="border-b border-[var(--rule)] bg-[var(--bg)] px-5 py-4 lg:hidden">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                target={item.external ? "_blank" : undefined}
+                rel={item.external ? "noopener noreferrer" : undefined}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between border-b border-[var(--rule)] py-2.5 font-mono text-[12px] tracking-[0.12em] text-[var(--ink)] last:border-b-0"
+              >
+                <span>{item.label}</span>
+                {item.active && <span className="h-1.5 w-1.5 bg-[var(--ink)]" />}
+              </a>
+            ))}
+            <a
+              href="mailto:kashif.ahmead@itmdrdn.in?subject=Engineering%20Opportunity"
+              className="mt-2 inline-flex h-10 items-center justify-center rounded-[3px] border border-[var(--rule-strong)] font-mono text-[11px] tracking-[0.12em] text-[var(--ink)]"
+            >
+              GET IN TOUCH
+            </a>
+          </nav>
         </div>
       )}
     </header>

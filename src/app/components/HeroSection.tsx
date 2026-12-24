@@ -1,129 +1,378 @@
 "use client";
 
-import { motion } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 import GravityLetters from "@/components/GravityLetters";
-import { HERO_STATS, SITE_LINKS } from "@/data/portfolio";
-import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import Navbar from "./Navbar";
-import HeroPortrait from "./HeroPortrait";
-import ActionButton from "./ActionButton";
-import GitHubIcon from "./GitHubIcon";
+import BorderBeam from "@/components/tech/BorderBeam";
+import DecryptedText from "@/components/tech/DecryptedText";
+import HeroBackdrop from "@/components/tech/HeroBackdrop";
+import GrainPortrait from "./GrainPortrait";
 import ISTClock from "./ISTClock";
+import { useMonochromeTheme } from "./PortfolioShell";
+
+interface TechNode {
+  id: string;
+  label: string;
+  code: string;
+  side: "left" | "right";
+  floatDelay: string;
+  beamDelay: number;
+  icon: ReactNode;
+}
+
+function TechIcon({ name }: { name: string }) {
+  switch (name) {
+    case "TS":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="3" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M7 10.5H12.5M9.75 10.5V17.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          <path
+            d="M17.4 11.7C16.9 10.9 16.1 10.5 15.1 10.5C13.8 10.5 13 11.2 13 12.2C13 13.3 13.8 13.7 15.2 14.1C16.7 14.5 17.6 15 17.6 16.2C17.6 17.3 16.6 18 15.2 18C13.9 18 13 17.5 12.5 16.6"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "React":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+          <ellipse cx="12" cy="12" rx="9.5" ry="4" stroke="currentColor" strokeWidth="1.45" />
+          <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(60 12 12)" stroke="currentColor" strokeWidth="1.45" />
+          <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(120 12 12)" stroke="currentColor" strokeWidth="1.45" />
+        </svg>
+      );
+    case "JS":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="3" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M10.5 10.5V16C10.5 17.3 9.7 18 8.5 18C7.6 18 7 17.6 6.7 17" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          <path
+            d="M17.4 11.7C16.9 10.9 16.1 10.5 15.1 10.5C13.8 10.5 13 11.2 13 12.2C13 13.3 13.8 13.7 15.2 14.1C16.7 14.5 17.6 15 17.6 16.2C17.6 17.3 16.6 18 15.2 18C13.9 18 13 17.5 12.5 16.6"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "Next.js":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.55" />
+          <path d="M8.4 16.2V8.2L16.6 18.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M15.8 8.2V13.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      );
+    case "C#":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="currentColor" strokeWidth="1.55" />
+          <path d="M11.6 9.4C10.9 8.7 10 8.4 9.1 8.4C7.3 8.4 6.2 9.8 6.2 12C6.2 14.2 7.3 15.6 9.1 15.6C10.1 15.6 10.9 15.2 11.6 14.5" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+          <path d="M14.3 9.5L13.5 14.5M17 9.5L16.2 14.5M12.7 11H17.8M12.3 13.1H17.4" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+        </svg>
+      );
+    case "Python":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3C8.5 3 8.7 4.7 8.7 4.7V7H12.3V7.9H7C7 7.9 4.2 7.6 4.2 11.5C4.2 15.3 6.7 15.1 6.7 15.1H8.2V13.2C8.2 13.2 8.1 10.9 10.5 10.9H13.8C13.8 10.9 15.7 10.9 15.7 9V5.2C15.7 5.2 16 3 12 3Z" stroke="currentColor" strokeWidth="1.45" />
+          <path d="M12 21C15.5 21 15.3 19.3 15.3 19.3V17H11.7V16.1H17C17 16.1 19.8 16.4 19.8 12.5C19.8 8.7 17.3 8.9 17.3 8.9H15.8V10.8C15.8 10.8 15.9 13.1 13.5 13.1H10.2C10.2 13.1 8.3 13.1 8.3 15V18.8C8.3 18.8 8 21 12 21Z" stroke="currentColor" strokeWidth="1.45" />
+          <circle cx="10.2" cy="5.4" r="0.85" fill="currentColor" />
+          <circle cx="13.8" cy="18.6" r="0.85" fill="currentColor" />
+        </svg>
+      );
+    case "Electron":
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.1" fill="currentColor" />
+          <ellipse cx="12" cy="12" rx="9" ry="4.4" transform="rotate(32 12 12)" stroke="currentColor" strokeWidth="1.45" />
+          <ellipse cx="12" cy="12" rx="9" ry="4.4" transform="rotate(-32 12 12)" stroke="currentColor" strokeWidth="1.45" />
+          <circle cx="18.6" cy="7.9" r="1.5" fill="currentColor" />
+          <circle cx="5.4" cy="16.1" r="1.5" fill="currentColor" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="1.55" />
+          <rect x="9.8" y="9.8" width="4.4" height="4.4" fill="currentColor" />
+          <path d="M9.2 2.8V6M14.8 2.8V6M9.2 18V21.2M14.8 18V21.2M2.8 9.2H6M2.8 14.8H6M18 9.2H21.2M18 14.8H21.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+  }
+}
+
+const TECH_NODES: TechNode[] = [
+  { id: "ts", label: "TS", code: "NODE_01", side: "left", floatDelay: "0s", beamDelay: 0, icon: <TechIcon name="TS" /> },
+  { id: "react", label: "React", code: "NODE_02", side: "left", floatDelay: "0.7s", beamDelay: 1.5, icon: <TechIcon name="React" /> },
+  { id: "js", label: "JS", code: "NODE_03", side: "left", floatDelay: "1.4s", beamDelay: 3.0, icon: <TechIcon name="JS" /> },
+  { id: "nextjs", label: "Next.js", code: "NODE_04", side: "left", floatDelay: "2.1s", beamDelay: 4.5, icon: <TechIcon name="Next.js" /> },
+  { id: "csharp", label: "C#", code: "NODE_05", side: "right", floatDelay: "0.35s", beamDelay: 0.75, icon: <TechIcon name="C#" /> },
+  { id: "python", label: "Python", code: "NODE_06", side: "right", floatDelay: "1.05s", beamDelay: 2.25, icon: <TechIcon name="Python" /> },
+  { id: "electron", label: "Electron", code: "NODE_07", side: "right", floatDelay: "1.75s", beamDelay: 3.75, icon: <TechIcon name="Electron" /> },
+  { id: "mcp", label: "MCP", code: "NODE_08", side: "right", floatDelay: "2.45s", beamDelay: 5.25, icon: <TechIcon name="MCP" /> },
+];
 
 export default function HeroSection() {
-  const reduced = usePrefersReducedMotion();
+  const { theme } = useMonochromeTheme();
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
+  const [viewportSize, setViewportSize] = useState({ w: 1920, h: 1080 });
+  const [activeNode, setActiveNode] = useState<string | null>(null);
+
+  useEffect(() => {
+    const updateSize = () => {
+      setViewportSize({ w: window.innerWidth, h: window.innerHeight });
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize, { passive: true });
+    return () => window.removeEventListener("resize", updateSize);
+  }, []);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setCoords({
+      x: Math.max(0, Math.round(e.clientX - rect.left)),
+      y: Math.max(0, Math.round(e.clientY - rect.top)),
+    });
+  };
+
+  const leftNodes = TECH_NODES.filter((n) => n.side === "left");
+  const rightNodes = TECH_NODES.filter((n) => n.side === "right");
+  const gravityColors: [string, string] =
+    theme === "dark" ? ["#F4F3EF", "#A6A59F"] : ["#0A0A0A", "#62615C"];
 
   return (
-    <>
-      <Navbar />
+    <section
+      id="hero"
+      onMouseMove={handleMouseMove}
+      className="relative flex min-h-[calc(100dvh-72px)] w-full flex-col justify-between overflow-hidden px-4 py-6 sm:px-8 lg:px-10"
+    >
+      {/* Interactive DotGrid + Rotating Radar Rings + AnimatedBeam Leader Pulses */}
+      <HeroBackdrop activeNode={activeNode} />
 
-      <section
-        id="top"
-        aria-label="Introduction"
-        className="bg-[#F1F0EC] text-[#0A0A0A]"
+      {/* Architectural drafting frame */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-3 z-10 border border-[var(--rule)] sm:inset-5"
       >
-        <div className="container-x pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
-          {/* Editorial Eyebrow Rule */}
-          <div className="mb-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#0A0A0A]/14 pb-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#62615C]">
-            <span>01 / INTRODUCTION</span>
-            <span>FULL-STACK &amp; SYSTEMS DEVELOPER · DEHRADUN, INDIA</span>
-          </div>
+        <span className="absolute -left-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
+        <span className="absolute -right-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
+        <span className="absolute -bottom-[8px] -left-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
+        <span className="absolute -bottom-[8px] -right-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
+      </div>
 
-          {/* Asymmetric 12-Column Editorial Composition */}
-          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
-            {/* Left 8 Columns: Gravity Letters Headline + Copy + CTAs */}
-            <motion.div
-              initial={reduced ? false : { opacity: 0.92, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="min-w-0 lg:col-span-8 flex flex-col items-start"
-            >
-              {/* Main Display Headline powered by React Bits Gravity Letters */}
-              <GravityLetters
-                lines={["Reliable software.", "Built beyond the demo."]}
-                colors={["#0A0A0A", "#62615C"]}
-                grain="glyph"
-                grainSize={3.1}
-                gravity={1.05}
-                cutWidth={28}
-                healDelay={0.95}
-                rebuildDuration={0.65}
-              />
+      {/* Top telemetry row */}
+      <div className="relative z-20 flex items-center justify-between px-3 pt-2 sm:px-5">
+        <span
+          aria-hidden="true"
+          className="hidden font-mono text-[10px] tracking-[0.12em] tabular-nums text-[var(--subtle)] sm:inline"
+        >
+          X:{String(coords.x).padStart(3, "0")} {"//"} Y:{String(coords.y).padStart(3, "0")}
+        </span>
 
-              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[#62615C]">
-                Interactive headline — swipe or click to fracture &amp; rebuild
-              </p>
+        {/* Auto-animated DecryptedText badge with monochrome BorderBeam */}
+        <div className="relative mx-auto inline-flex items-center gap-2.5 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-1.5 font-mono text-[10px] tracking-[0.16em] text-[var(--ink)]">
+          <BorderBeam duration={8} />
+          <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
+          <DecryptedText
+            text="KASHIF AHMEAD — FULL-STACK & SYSTEMS DEVELOPER"
+            className="relative z-10"
+          />
+          <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
+        </div>
 
-              {/* Supporting Copy (constrained measure) */}
-              <p className="mt-8 max-w-[56ch] text-[17px] sm:text-[18px] leading-[1.68] text-[#62615C]">
-                BCA student and software developer in Dehradun focused on{" "}
-                <strong className="font-medium text-[#0A0A0A]">
-                  Production Web Software
-                </strong>
-                , typed backend APIs, and local-first desktop tooling across
-                TypeScript, Next.js, Node.js, Python, and C#. Seeking paid
-                software engineering internships for 2026.
-              </p>
+        <span className="hidden w-[116px] text-right font-mono text-[10px] tracking-[0.12em] text-[var(--subtle)] sm:inline">
+          HERO_01
+        </span>
+      </div>
 
-              {/* Primary & Secondary CTAs */}
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <ActionButton
-                  href="#work"
-                  variant="primary"
-                  surface="light"
-                  ariaLabel="View selected engineering work"
-                  icon={<ArrowUpRight className="h-4 w-4" strokeWidth={1.7} />}
-                >
-                  View selected work
-                </ActionButton>
-
-                <ActionButton
-                  href={SITE_LINKS.github}
-                  external
-                  variant="secondary"
-                  surface="light"
-                  ariaLabel="Open Kashif Ahmead's GitHub profile"
-                  icon={<GitHubIcon className="h-4 w-4" />}
-                >
-                  GitHub profile
-                </ActionButton>
-              </div>
-            </motion.div>
-
-            {/* Right 4 Columns: 4:5 Editorial Monochrome Portrait */}
-            <div className="lg:col-span-4">
-              <HeroPortrait />
-            </div>
-          </div>
-
-          {/* Thin Aligned Metadata Strip (Stats + Location + Live IST) */}
-          <div className="mt-14 grid grid-cols-1 gap-6 border-t border-[#0A0A0A]/14 pt-6 sm:grid-cols-12 sm:items-end">
-            <dl className="grid grid-cols-3 gap-6 sm:col-span-8">
-              {HERO_STATS.map((stat) => (
-                <div key={stat.label} className="flex flex-col">
-                  <dt className="order-2 mt-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[#62615C]">
-                    {stat.label}
-                  </dt>
-                  <dd className="order-1 text-[24px] sm:text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#0A0A0A]">
-                    {stat.value}
-                  </dd>
+      {/* Main center stage + larger auto-animated side tech nodes */}
+      <div className="relative z-20 mx-auto my-auto flex w-full max-w-[1360px] flex-col items-center justify-center py-4">
+        {/* Left desktop tech nodes */}
+        <div
+          id="stack-nodes"
+          className="pointer-events-auto absolute inset-y-0 left-2 hidden w-[235px] flex-col justify-center gap-10 lg:flex xl:left-6"
+        >
+          {leftNodes.map((node) => {
+            const isActive = activeNode === node.id;
+            return (
+              <div
+                key={node.id}
+                onMouseEnter={() => setActiveNode(node.id)}
+                onMouseLeave={() => setActiveNode(null)}
+                style={
+                  {
+                    "--float-duration": "5.4s",
+                    "--float-delay": node.floatDelay,
+                  } as CSSProperties
+                }
+                className="animate-node-float group flex cursor-default items-center justify-end gap-4"
+              >
+                <div className="text-right">
+                  <div className="font-mono text-[12px] font-medium tracking-[0.1em] text-[var(--ink)]">
+                    [ {node.label} ]
+                  </div>
+                  <div className="font-mono text-[9px] tracking-[0.16em] text-[var(--subtle)]">
+                    {node.code}
+                  </div>
                 </div>
-              ))}
-            </dl>
+                <div
+                  className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
+                    isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
+                  }`}
+                >
+                  <BorderBeam duration={6.4} delay={node.beamDelay} />
+                  <span className="relative z-10 text-[var(--ink)]">{node.icon}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#0A0A0A]/10 pt-4 sm:col-span-4 sm:justify-end sm:border-t-0 sm:pt-0">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#62615C]">
-                Dehradun, India
-              </span>
-              <span aria-hidden="true" className="text-[#0A0A0A]/20">
-                /
-              </span>
-              <ISTClock surface="light" />
+        {/* Right desktop tech nodes */}
+        <div className="pointer-events-auto absolute inset-y-0 right-2 hidden w-[235px] flex-col justify-center gap-10 lg:flex xl:right-6">
+          {rightNodes.map((node) => {
+            const isActive = activeNode === node.id;
+            return (
+              <div
+                key={node.id}
+                onMouseEnter={() => setActiveNode(node.id)}
+                onMouseLeave={() => setActiveNode(null)}
+                style={
+                  {
+                    "--float-duration": "5.4s",
+                    "--float-delay": node.floatDelay,
+                  } as CSSProperties
+                }
+                className="animate-node-float group flex cursor-default items-center justify-start gap-4"
+              >
+                <div
+                  className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
+                    isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
+                  }`}
+                >
+                  <BorderBeam duration={6.4} delay={node.beamDelay} />
+                  <span className="relative z-10 text-[var(--ink)]">{node.icon}</span>
+                </div>
+                <div className="text-left">
+                  <div className="font-mono text-[12px] font-medium tracking-[0.1em] text-[var(--ink)]">
+                    [ {node.label} ]
+                  </div>
+                  <div className="font-mono text-[9px] tracking-[0.16em] text-[var(--subtle)]">
+                    {node.code}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Centered Organic Grain-Compiled Portrait + Overlapping Gravity Headline */}
+        <div className="relative flex w-full max-w-[740px] flex-col items-center text-center">
+          <div className="-mb-24 sm:-mb-32 lg:-mb-36">
+            <GrainPortrait />
+          </div>
+
+          <div className="reveal-blur relative z-20 flex flex-col items-center px-2">
+            <h1 className="sr-only">Reliable software, engineered to ship.</h1>
+            <div className="w-full max-w-[680px]" aria-hidden="true">
+              <GravityLetters
+                lines={["Reliable software,", "engineered to ship."]}
+                colors={gravityColors}
+                grain="dot"
+                grainSize={1.9}
+                gravity={0.42}
+                cut
+                clickToCollapse
+                className="mx-auto text-[clamp(2.3rem,5.4vw,4.35rem)] font-semibold leading-[0.98] tracking-[-0.04em]"
+              />
             </div>
+
+            <p className="mt-4 max-w-[500px] text-[15px] leading-[1.6] text-[var(--muted)] sm:text-[16px]">
+              <strong className="font-medium text-[var(--ink)]">
+                Kashif Ahmead, Full-Stack &amp; Systems Developer.
+              </strong>{" "}
+              <span className="shiny-mono-text">
+                Building production web software and desktop automation.
+              </span>
+            </p>
+
+            {/* Primary ShimmerButton & Secondary BorderBeam CTA */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
+              <a
+                href="https://github.com/kashifahmed-dev?tab=repositories"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] bg-[var(--pill-bg)] px-6 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--pill-ink)] transition-opacity hover:opacity-95"
+              >
+                <span
+                  aria-hidden="true"
+                  className="animate-shimmer-sweep pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-black/20 to-transparent"
+                />
+                <span className="relative z-10">EXPLORE SYSTEMS</span>
+                <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </a>
+
+              <a
+                href="https://github.com/kashifahmed-dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-6 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              >
+                <BorderBeam duration={5.2} delay={1} />
+                <span className="relative z-10">GITHUB</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Mobile/tablet tech node grid with larger icons */}
+          <div className="mt-8 grid w-full max-w-[580px] grid-cols-2 gap-2.5 sm:grid-cols-4 lg:hidden">
+            {TECH_NODES.map((node) => (
+              <div
+                key={node.id}
+                className="relative flex items-center gap-3 overflow-hidden rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)] px-3 py-2.5"
+              >
+                <BorderBeam duration={7} delay={node.beamDelay} />
+                <span className="relative z-10 text-[var(--ink)]">{node.icon}</span>
+                <div className="relative z-10 text-left leading-tight">
+                  <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-[var(--ink)]">
+                    {node.label}
+                  </div>
+                  <div className="font-mono text-[8px] tracking-[0.12em] text-[var(--subtle)]">
+                    {node.code}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-      </section>
-    </>
+      </div>
+
+      {/* Bottom telemetry bar */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 pb-2 sm:px-5">
+        <span
+          aria-hidden="true"
+          className="hidden font-mono text-[10px] tracking-[0.12em] tabular-nums text-[var(--subtle)] sm:inline"
+        >
+          {viewportSize.w} × {viewportSize.h} PX
+        </span>
+
+        <div className="mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-[10px] tracking-[0.14em] text-[var(--subtle)]">
+          <span>DEHRADUN, IN</span>
+          <span aria-hidden="true">{"//"}</span>
+          <ISTClock surface={theme} />
+          <span aria-hidden="true">{"//"}</span>
+          <span className="text-[var(--muted)]">INTERNSHIP READY 2026</span>
+        </div>
+
+        <span
+          aria-hidden="true"
+          className="hidden w-[116px] text-right font-mono text-[10px] tracking-[0.12em] text-[var(--subtle)] sm:inline"
+        >
+          MONOCHROME_V4
+        </span>
+      </div>
+    </section>
   );
 }
