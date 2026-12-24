@@ -20,6 +20,7 @@ export interface GravityLettersProps {
   clickToCollapse?: boolean;
   healDelay?: number;
   rebuildDuration?: number;
+  assembleOnLoad?: boolean;
   className?: string;
 }
 
@@ -37,6 +38,7 @@ interface GrainParticle {
   returnStart: number;
   returnFromX: number;
   returnFromY: number;
+  delayMs: number;
 }
 
 const CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:+-";
@@ -46,14 +48,15 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
     {
       lines,
       colors = ["#0A0A0A", "#62615C"],
-      grain = "glyph",
-      grainSize = 3.2,
-      gravity = 1.05,
+      grain = "dot",
+      grainSize = 2.1,
+      gravity = 0.85,
       cut = true,
-      cutWidth = 26,
+      cutWidth = 28,
       clickToCollapse = true,
-      healDelay = 0.9,
+      healDelay = 0.85,
       rebuildDuration = 0.65,
+      assembleOnLoad = true,
       className,
     },
     ref,
@@ -63,10 +66,8 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
     const sizerRef = useRef<HTMLHeadingElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const particlesRef = useRef<GrainParticle[]>([]);
-    const sizeRef = useRef({ width: 0, height: 0 });
-    const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(
-      null,
-    );
+    const sizeRef = useRef({ width: 0, height: 0, step: 2.2 });
+    const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(null);
     const [canvasReady, setCanvasReady] = useState(false);
 
     const triggerCollapse = (nx = 0.5, ny = 0.5) => {
@@ -80,6 +81,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
         p.loose = true;
         p.returning = false;
         p.settledAt = 0;
+        p.delayMs = 0;
         p.vx = (dx / dist) * (0.9 + Math.random() * 1.8) + (Math.random() - 0.5) * 1.1;
         p.vy = -1.2 - Math.random() * 2.2;
       }
@@ -93,6 +95,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           p.returnStart = now;
           p.returnFromX = p.x;
           p.returnFromY = p.y;
+          p.delayMs = 0;
         }
       }
     };
@@ -104,7 +107,6 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
 
     useEffect(() => {
       if (reduced) {
-        setCanvasReady(false);
         return;
       }
 
@@ -118,6 +120,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
 
       let rafId = 0;
       let isMounted = true;
+      let hasAssembledOnce = false;
 
       const sampleHeadline = () => {
         const rect = sizer.getBoundingClientRect();
@@ -125,28 +128,39 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
         const height = Math.ceil(rect.height);
         if (width < 40 || height < 24) return;
 
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        sizeRef.current = { width, height };
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const off = document.createElement("canvas");
-        off.width = width;
-        off.height = height;
-        const octx = off.getContext("2d");
-        if (!octx) return;
-
         const style = getComputedStyle(sizer);
         const fontSizePx = parseFloat(style.fontSize) || 64;
         const fontWeight = style.fontWeight || "600";
         const fontFamily = style.fontFamily || "sans-serif";
-        const letterSpacing = style.letterSpacing || "-0.04em";
+        const letterSpacing = style.letterSpacing || "-0.03em";
 
-        octx.clearRect(0, 0, width, height);
+        // Vertical bleed prevents clipping ascenders (e.g. capital R) and descenders (g, p)
+        const padY = Math.ceil(fontSizePx * 0.24);
+        const canvasH = height + padY * 2;
+
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const step = Math.max(1.75, Math.min(grainSize, width < 480 ? 2.1 : 2.35));
+        sizeRef.current = { width, height: canvasH, step };
+
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        canvas.style.top = `${-padY}px`;
+        canvas.style.height = `${canvasH}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Render text at 2x resolution onto offscreen canvas for crisp, uniform letterforms
+        const scale = 2;
+        const off = document.createElement("canvas");
+        off.width = width * scale;
+        off.height = canvasH * scale;
+        const octx = off.getContext("2d", { willReadFrequently: true });
+        if (!octx) return;
+
+        octx.scale(scale, scale);
+        octx.clearRect(0, 0, width, canvasH);
         octx.fillStyle = "#000000";
         octx.font = `${fontWeight} ${fontSizePx}px ${fontFamily}`;
-        octx.textBaseline = "top";
+        octx.textBaseline = "middle";
         octx.textAlign = "left";
         if ("letterSpacing" in octx) {
           (octx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
@@ -160,9 +174,6 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
         lineSpans.forEach((span) => {
           const r = span.getBoundingClientRect();
           const text = span.textContent || "";
-          const x = r.left - containerLeft;
-          const y = r.top - containerTop;
-          // Draw wrapped words accurately using Range measurements if a line wraps
           const textNode = span.firstChild;
           if (textNode && textNode.nodeType === Node.TEXT_NODE) {
             const words = text.split(/(\s+)/);
@@ -174,45 +185,58 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
                 range.setStart(textNode, offset);
                 range.setEnd(textNode, offset + len);
                 const wr = range.getBoundingClientRect();
-                octx.fillText(word, wr.left - containerLeft, wr.top - containerTop);
+                const wx = wr.left - containerLeft;
+                const wy = wr.top - containerTop + wr.height / 2 + padY;
+                octx.fillText(word, wx, wy);
               }
               offset += len;
             }
           } else {
+            const x = r.left - containerLeft;
+            const y = r.top - containerTop + r.height / 2 + padY;
             octx.fillText(text, x, y);
           }
         });
 
-        const img = octx.getImageData(0, 0, width, height).data;
-        const adaptiveStep = Math.max(
-          grainSize,
-          width < 480 ? 2.6 : width < 900 ? 3.1 : 3.5,
-        );
+        const img = octx.getImageData(0, 0, off.width, off.height).data;
         const nextParticles: GrainParticle[] = [];
+        const now = performance.now();
+        const shouldIntro = assembleOnLoad && !hasAssembledOnce;
 
-        for (let y = 0; y < height; y += adaptiveStep) {
-          for (let x = 0; x < width; x += adaptiveStep) {
-            const idx = (Math.floor(y) * width + Math.floor(x)) * 4 + 3;
-            if (img[idx] > 115) {
+        for (let y = step * 0.5; y < canvasH; y += step) {
+          const sy = Math.min(off.height - 1, Math.round(y * scale));
+          for (let x = step * 0.5; x < width; x += step) {
+            const sx = Math.min(off.width - 1, Math.round(x * scale));
+            const idx = (sy * off.width + sx) * 4 + 3;
+            if (img[idx] > 105) {
+              const angle = Math.random() * Math.PI * 2;
+              const dist = 36 + Math.random() * 95;
+              const startX = shouldIntro ? x + Math.cos(angle) * dist : x;
+              const startY = shouldIntro ? y + Math.sin(angle) * dist : y;
               nextParticles.push({
                 homeX: x,
                 homeY: y,
-                x,
-                y,
+                x: startX,
+                y: startY,
                 vx: 0,
                 vy: 0,
-                char: CHARSET[(Math.floor(x * 3 + y * 5) % CHARSET.length + CHARSET.length) % CHARSET.length],
-                loose: false,
+                char: CHARSET[
+                  ((Math.floor(x * 3 + y * 5) % CHARSET.length) + CHARSET.length) %
+                    CHARSET.length
+                ],
+                loose: shouldIntro,
                 settledAt: 0,
-                returning: false,
-                returnStart: 0,
-                returnFromX: x,
-                returnFromY: y,
+                returning: shouldIntro,
+                returnStart: now,
+                returnFromX: startX,
+                returnFromY: startY,
+                delayMs: shouldIntro ? Math.random() * 240 : 0,
               });
             }
           }
         }
 
+        hasAssembledOnce = true;
         particlesRef.current = nextParticles;
         if (nextParticles.length > 0 && isMounted) {
           setCanvasReady(true);
@@ -234,18 +258,17 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
       ro.observe(container);
 
       const tick = (now: number) => {
-        const { width, height } = sizeRef.current;
+        const { width, height, step } = sizeRef.current;
         if (width === 0 || height === 0) {
           rafId = requestAnimationFrame(tick);
           return;
         }
 
         ctx.clearRect(0, 0, width, height);
-        const step = width < 480 ? 2.6 : width < 900 ? 3.1 : 3.5;
         const floorY = height - step * 0.6;
         const g = 0.34 * gravity;
         const healMs = healDelay * 1000;
-        const rebuildMs = Math.max(160, rebuildDuration * 1000);
+        const rebuildMs = Math.max(240, rebuildDuration * 1000);
         const particles = particlesRef.current;
 
         if (grain === "glyph") {
@@ -254,22 +277,28 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           ctx.textBaseline = "middle";
         }
 
+        const dotRadius = step * 0.44;
+
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
 
           if (p.returning) {
-            const progress = Math.min(1, (now - p.returnStart) / rebuildMs);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            p.x = p.returnFromX + (p.homeX - p.returnFromX) * eased;
-            p.y = p.returnFromY + (p.homeY - p.returnFromY) * eased;
-            if (progress >= 1) {
-              p.x = p.homeX;
-              p.y = p.homeY;
-              p.vx = 0;
-              p.vy = 0;
-              p.loose = false;
-              p.returning = false;
-              p.settledAt = 0;
+            const elapsed = now - p.returnStart - p.delayMs;
+            if (elapsed > 0) {
+              const progress = Math.min(1, elapsed / rebuildMs);
+              const eased = 1 - Math.pow(1 - progress, 3);
+              p.x = p.returnFromX + (p.homeX - p.returnFromX) * eased;
+              p.y = p.returnFromY + (p.homeY - p.returnFromY) * eased;
+              if (progress >= 1) {
+                p.x = p.homeX;
+                p.y = p.homeY;
+                p.vx = 0;
+                p.vy = 0;
+                p.loose = false;
+                p.returning = false;
+                p.settledAt = 0;
+                p.delayMs = 0;
+              }
             }
           } else if (p.loose) {
             p.vy += g;
@@ -298,6 +327,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
                   p.returnStart = now;
                   p.returnFromX = p.x;
                   p.returnFromY = p.y;
+                  p.delayMs = 0;
                 }
               }
             }
@@ -306,24 +336,24 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           ctx.fillStyle = p.loose ? colors[1] : colors[0];
           if (grain === "dot") {
             ctx.beginPath();
-            ctx.arc(p.x, p.y, step * 0.46, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
             ctx.fill();
           } else if (grain === "square") {
             ctx.fillRect(
-              p.x - step * 0.46,
-              p.y - step * 0.46,
-              step * 0.92,
-              step * 0.92,
+              p.x - dotRadius,
+              p.y - dotRadius,
+              dotRadius * 2,
+              dotRadius * 2,
             );
           } else {
             if (p.loose) {
               ctx.fillText(p.char, p.x, p.y);
             } else {
               ctx.fillRect(
-                p.x - step * 0.45,
-                p.y - step * 0.45,
-                step * 0.92,
-                step * 0.92,
+                p.x - dotRadius,
+                p.y - dotRadius,
+                dotRadius * 2,
+                dotRadius * 2,
               );
             }
           }
@@ -347,12 +377,15 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
       gravity,
       healDelay,
       rebuildDuration,
+      assembleOnLoad,
       reduced,
     ]);
 
     const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
       if (reduced || !cut || !canvasReady) return;
-      const rect = e.currentTarget.getBoundingClientRect();
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const now = performance.now();
@@ -363,16 +396,18 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
       lastPointerRef.current = { x, y, t: now };
 
       const radius = cutWidth;
+      const radiusSq = radius * radius;
       const particles = particlesRef.current;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         if (p.loose && !p.returning) continue;
         const dx = p.x - x;
         const dy = p.y - y;
-        if (dx * dx + dy * dy <= radius * radius) {
+        if (dx * dx + dy * dy <= radiusSq) {
           p.loose = true;
           p.returning = false;
           p.settledAt = 0;
+          p.delayMs = 0;
           p.vx = vx * 2.2 + (Math.random() - 0.5) * 1.4;
           p.vy = vy * 1.2 - 0.6 + (Math.random() - 0.5) * 1.0;
         }
@@ -385,7 +420,9 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
 
     const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
       if (reduced || !clickToCollapse || !canvasReady) return;
-      const rect = e.currentTarget.getBoundingClientRect();
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
       const hasLoose = particlesRef.current.some((p) => p.loose && !p.returning);
       if (hasLoose) {
         triggerRebuild();
@@ -410,11 +447,11 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           className,
         )}
       >
-        {/* Real semantic H1: always visible on SSR / before canvas / reduced motion */}
+        {/* Semantic H1 used for exact layout measurement & reduced-motion fallback */}
         <h1
           ref={sizerRef}
           className={cn(
-            "w-full text-[clamp(2.9rem,6.8vw,6.8rem)] font-semibold leading-[0.94] tracking-[-0.04em] text-[#0A0A0A] [text-wrap:balance]",
+            "w-full font-semibold leading-[1.06] tracking-[-0.03em] text-[var(--ink)] [text-wrap:balance]",
             !reduced && canvasReady && "text-transparent",
           )}
         >
@@ -430,7 +467,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
             ref={canvasRef}
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-150",
+              "pointer-events-none absolute left-0 w-full transition-opacity duration-150",
               canvasReady ? "opacity-100" : "opacity-0",
             )}
           />

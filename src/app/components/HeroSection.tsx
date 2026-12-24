@@ -270,7 +270,7 @@ export default function HeroSection() {
 
         {/* Centered Organic Grain-Compiled Portrait + Overlapping Gravity Headline */}
         <div className="relative flex w-full max-w-[740px] flex-col items-center text-center">
-          <div className="-mb-24 sm:-mb-32 lg:-mb-36">
+          <div className="-mb-8 sm:-mb-12 lg:-mb-14">
             <GrainPortrait />
           </div>
 
@@ -281,11 +281,12 @@ export default function HeroSection() {
                 lines={["Reliable software,", "engineered to ship."]}
                 colors={gravityColors}
                 grain="dot"
-                grainSize={1.9}
+                grainSize={2.15}
                 gravity={0.42}
                 cut
                 clickToCollapse
-                className="mx-auto text-[clamp(2.3rem,5.4vw,4.35rem)] font-semibold leading-[0.98] tracking-[-0.04em]"
+                assembleOnLoad
+                className="mx-auto text-[clamp(2.35rem,5.2vw,4.35rem)] font-semibold leading-[1.06] tracking-[-0.03em]"
               />
             </div>
 
@@ -370,7 +371,7 @@ export default function HeroSection() {
           aria-hidden="true"
           className="hidden w-[116px] text-right font-mono text-[10px] tracking-[0.12em] text-[var(--subtle)] sm:inline"
         >
-          MONOCHROME_V4
+          MONOCHROME_V5
         </span>
       </div>
     </section>
