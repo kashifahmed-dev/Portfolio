@@ -1,21 +1,34 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import BorderBeam from "@/components/tech/BorderBeam";
 import { useMonochromeTheme } from "./PortfolioShell";
 
-const NAV_ITEMS = [
-  { label: "HOME", href: "#hero", active: true },
-  { label: "WORK", href: "https://github.com/kashifahmed-dev?tab=repositories", external: true },
-  { label: "ENGINEERING", href: "https://github.com/kashifahmed-dev/nexus", external: true },
-  { label: "STACK", href: "#stack-nodes" },
-  { label: "ABOUT", href: "#hero" },
+interface NavItem {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: "HOME", href: "/" },
+  { label: "PROJECTS", href: "/projects" },
+  { label: "NEXUS", href: "https://github.com/kashifahmed-dev/nexus", external: true },
+  { label: "GITHUB", href: "https://github.com/kashifahmed-dev", external: true },
 ];
 
 export default function Navbar() {
   const { theme, toggleTheme } = useMonochromeTheme();
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname.startsWith(href);
+  };
 
   return (
     <header className="sticky top-0 z-40 h-[72px] w-full border-b border-[var(--rule)] bg-[var(--bg)]/92 backdrop-blur-md">
@@ -35,8 +48,8 @@ export default function Navbar() {
         </span>
 
         {/* Brand cell with larger auto-animated KA monogram badge */}
-        <a
-          href="#hero"
+        <Link
+          href="/"
           className="group flex items-center gap-3.5 px-4 sm:px-6 lg:border-r lg:border-[var(--rule)]"
           aria-label="Kashif Ahmead — Home"
         >
@@ -68,32 +81,41 @@ export default function Navbar() {
               SYS_ENG {"//"} [2026]
             </span>
           </div>
-        </a>
+        </Link>
 
         {/* Center nav cell (desktop) */}
         <nav
           aria-label="Primary navigation"
           className="hidden items-center justify-center gap-1 px-4 lg:flex"
         >
-          {NAV_ITEMS.map((item, idx) => (
-            <div key={item.label} className="flex items-center">
-              {idx > 0 && (
-                <span aria-hidden="true" className="mx-2 h-3 w-px bg-[var(--rule)]" />
-              )}
-              <a
-                href={item.href}
-                target={item.external ? "_blank" : undefined}
-                rel={item.external ? "noopener noreferrer" : undefined}
-                className={
-                  item.active
-                    ? "rounded-full bg-[var(--pill-bg)] px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.12em] text-[var(--pill-ink)] transition-opacity hover:opacity-90"
-                    : "rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-                }
-              >
-                {item.label}
-              </a>
-            </div>
-          ))}
+          {NAV_ITEMS.map((item, idx) => {
+            const active = !item.external && isActive(item.href);
+            const cls = active
+              ? "rounded-full bg-[var(--pill-bg)] px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.12em] text-[var(--pill-ink)] transition-opacity hover:opacity-90"
+              : "rounded-full px-3.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]";
+
+            return (
+              <div key={item.label} className="flex items-center">
+                {idx > 0 && (
+                  <span aria-hidden="true" className="mx-2 h-3 w-px bg-[var(--rule)]" />
+                )}
+                {item.external ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cls}
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link href={item.href} className={cls}>
+                    {item.label}
+                  </Link>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         {/* Right utility cell */}
@@ -131,19 +153,33 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="border-b border-[var(--rule)] bg-[var(--bg)] px-5 py-4 lg:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                target={item.external ? "_blank" : undefined}
-                rel={item.external ? "noopener noreferrer" : undefined}
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between border-b border-[var(--rule)] py-2.5 font-mono text-[12px] tracking-[0.12em] text-[var(--ink)] last:border-b-0"
-              >
-                <span>{item.label}</span>
-                {item.active && <span className="h-1.5 w-1.5 bg-[var(--ink)]" />}
-              </a>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const active = !item.external && isActive(item.href);
+              const cls =
+                "flex items-center justify-between border-b border-[var(--rule)] py-2.5 font-mono text-[12px] tracking-[0.12em] text-[var(--ink)] last:border-b-0";
+              return item.external ? (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className={cls}
+                >
+                  <span>{item.label}</span>
+                </a>
+              ) : (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cls}
+                >
+                  <span>{item.label}</span>
+                  {active && <span className="h-1.5 w-1.5 bg-[var(--ink)]" />}
+                </Link>
+              );
+            })}
             <a
               href="mailto:kashif.ahmead@itmdrdn.in?subject=Engineering%20Opportunity"
               className="mt-2 inline-flex h-10 items-center justify-center rounded-[3px] border border-[var(--rule-strong)] font-mono text-[11px] tracking-[0.12em] text-[var(--ink)]"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import GravityLetters from "@/components/GravityLetters";
 import BorderBeam from "@/components/tech/BorderBeam";
@@ -218,8 +219,6 @@ export default function HeroSection() {
                   </div>
                 </div>
                 <div
-                  data-tech-node={node.id}
-                  data-tech-side="left"
                   className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
@@ -250,8 +249,6 @@ export default function HeroSection() {
                 className="animate-node-float group flex cursor-default items-center justify-start gap-4"
               >
                 <div
-                  data-tech-node={node.id}
-                  data-tech-side="right"
                   className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
@@ -305,10 +302,8 @@ export default function HeroSection() {
 
             {/* Primary ShimmerButton & Secondary BorderBeam CTA */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
-              <a
-                href="https://github.com/kashifahmed-dev?tab=repositories"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/projects"
                 className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] bg-[var(--pill-bg)] px-6 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--pill-ink)] transition-opacity hover:opacity-95"
               >
                 <span
@@ -317,7 +312,7 @@ export default function HeroSection() {
                 />
                 <span className="relative z-10">EXPLORE SYSTEMS</span>
                 <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </a>
+              </Link>
 
               <a
                 href="https://github.com/kashifahmed-dev"
