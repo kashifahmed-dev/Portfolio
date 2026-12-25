@@ -32,6 +32,9 @@ import {
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
+import DotGrid from "@/components/DotGrid";
+import ShinyText from "@/components/ShinyText";
+import { useMonochromeTheme } from "./PortfolioShell";
 
 function StackIcon({
   iconKey,
@@ -220,6 +223,7 @@ export default function StackSection() {
   const [activeFilter, setActiveFilter] = useState<StackLayerId>("ALL");
   const [activeSkill, setActiveSkill] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
+  const { theme } = useMonochromeTheme();
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -251,16 +255,22 @@ export default function StackSection() {
       ref={sectionRef}
       className="relative scroll-mt-[72px] w-full overflow-hidden border-t border-[var(--rule)] px-4 py-14 sm:px-8 lg:px-10"
     >
-      {/* Architectural dot matrix backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.28]"
-        style={{
-          backgroundImage:
-            "radial-gradient(var(--rule-strong) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
+      {/* React Bits interactive WebGL2 DotGrid background */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-70">
+        <DotGrid
+          dotSize={2.6}
+          gap={30}
+          shape="circle"
+          baseColor={theme === "dark" ? "#2d2d33" : "#d0cec7"}
+          activeColor={theme === "dark" ? "#f4f3ef" : "#0a0a0a"}
+          proximity={160}
+          strength={0.65}
+          glow={0.4}
+          fade={0.35}
+          opacity={0.68}
+          clickShock={false}
+        />
+      </div>
 
       {/* Outer drafting frame */}
       <div
@@ -295,12 +305,19 @@ export default function StackSection() {
               </span>
             </div>
 
-            <h2 className="text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
-              Systems Stack.
+            <h2 className="text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
+              <ShinyText
+                text="Systems Stack."
+                color={theme === "dark" ? "#d9d8d3" : "#1c1c1e"}
+                shineColor={theme === "dark" ? "#ffffff" : "#000000"}
+                speed={3.4}
+                delay={1.0}
+                shineWidth={35}
+              />
             </h2>
 
-            <p className="max-w-[580px] text-[15px] leading-[1.6] text-[var(--muted)]">
-              Verified technologies shipped across Nexus, College Wise, and custom desktop tooling.
+            <p className="max-w-[640px] text-[15px] leading-[1.62] text-[var(--muted)]">
+              Verified technologies shipped across Nexus, College Wise, Custom Homepage, and lightweight desktop tooling. Filter by layer or hover the orbital runtime topology to inspect how each tool connects from browser UI to Windows agent.
             </p>
           </div>
 

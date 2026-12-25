@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -21,6 +21,9 @@ import {
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
+import DotGrid from "@/components/DotGrid";
+import ShinyText from "@/components/ShinyText";
+import { useMonochromeTheme } from "@/app/components/PortfolioShell";
 
 function LanguageBar({ project }: { project: PinnedProject }) {
   return (
@@ -190,6 +193,7 @@ function NexusSchematic({ activeLayer }: { activeLayer: string }) {
 export default function ProjectsClient() {
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>("ALL");
   const [nexusLayer, setNexusLayer] = useState<string>("cloud");
+  const { theme } = useMonochromeTheme();
 
   const filtered =
     selectedCategory === "ALL"
@@ -204,16 +208,22 @@ export default function ProjectsClient() {
 
   return (
     <section id="projects" className="relative scroll-mt-[72px] min-h-[calc(100dvh-72px)] w-full overflow-hidden border-t border-[var(--rule)] px-4 py-12 sm:px-8 lg:px-10">
-      {/* Subtle architectural dot matrix background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.32]"
-        style={{
-          backgroundImage:
-            "radial-gradient(var(--rule-strong) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
+      {/* React Bits interactive WebGL2 DotGrid background */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-75">
+        <DotGrid
+          dotSize={2.4}
+          gap={28}
+          shape="square"
+          baseColor={theme === "dark" ? "#2e2e34" : "#cfcdc6"}
+          activeColor={theme === "dark" ? "#f4f3ef" : "#0a0a0a"}
+          proximity={150}
+          strength={0.75}
+          glow={0.45}
+          fade={0.35}
+          opacity={0.7}
+          clickShock={false}
+        />
+      </div>
 
       {/* Outer drafting frame */}
       <div
@@ -240,11 +250,18 @@ export default function ProjectsClient() {
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
             </div>
 
-            <h2 className="text-[clamp(2.1rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
-              Selected Systems &amp; Builds.
+            <h2 className="text-[clamp(2.1rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
+              <ShinyText
+                text="Selected Systems & Builds."
+                color={theme === "dark" ? "#d9d8d3" : "#1c1c1e"}
+                shineColor={theme === "dark" ? "#ffffff" : "#000000"}
+                speed={3.6}
+                delay={1.2}
+                shineWidth={35}
+              />
             </h2>
 
-            <p className="max-w-[600px] text-[15px] leading-[1.6] text-[var(--muted)]">
+            <p className="max-w-[650px] text-[15px] leading-[1.62] text-[var(--muted)]">
               Pinned engineering work from{" "}
               <a
                 href="https://github.com/kashifahmed-dev"
@@ -254,8 +271,15 @@ export default function ProjectsClient() {
               >
                 github.com/kashifahmed-dev
               </a>
-              —spanning autonomous Windows AI agents, Next.js web platforms, and zero-framework desktop UI environments.
+              —spanning autonomous Windows AI agents, Next.js web platforms, and zero-framework desktop UI environments. Every build below is publicly inspectable, with real architecture notes, verified language splits, and live deployments.
             </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 font-mono text-[10px] tracking-[0.14em] text-[var(--subtle)]">
+              <span>04 // PINNED REPOSITORIES</span>
+              <span aria-hidden="true">·</span>
+              <span>03-TIER FLAGSHIP ARCHITECTURE</span>
+              <span aria-hidden="true">·</span>
+              <span>OPEN SOURCE ON GITHUB</span>
+            </div>
           </div>
 
           {/* Interactive category filter bar */}

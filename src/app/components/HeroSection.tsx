@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import GravityLetters from "@/components/GravityLetters";
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
+import ShinyText from "@/components/ShinyText";
 import HeroBackdrop from "@/components/tech/HeroBackdrop";
 import GrainPortrait from "./GrainPortrait";
 import ISTClock from "./ISTClock";
@@ -271,7 +272,7 @@ export default function HeroSection() {
 
         {/* Centered Organic Grain-Compiled Portrait + Overlapping Gravity Headline */}
         <div className="relative flex w-full max-w-[740px] flex-col items-center text-center">
-          <div className="-mb-8 sm:-mb-12 lg:-mb-14">
+          <div className="-mb-12 overflow-visible sm:-mb-16 lg:-mb-20">
             <GrainPortrait />
           </div>
 
@@ -291,14 +292,28 @@ export default function HeroSection() {
               />
             </div>
 
-            <p className="mt-4 max-w-[500px] text-[15px] leading-[1.6] text-[var(--muted)] sm:text-[16px]">
+            <p className="mt-4 max-w-[560px] text-[15px] leading-[1.62] text-[var(--muted)] sm:text-[16px]">
               <strong className="font-medium text-[var(--ink)]">
-                Kashif Ahmead, Full-Stack &amp; Systems Developer.
+                Kashif Ahmead — Full-Stack &amp; Systems Developer
               </strong>{" "}
-              <span className="shiny-mono-text">
-                Building production web software and desktop automation.
-              </span>
+              based in Dehradun, building{" "}
+              <ShinyText
+                text="production web apps, Windows AI agents, and real-time relays."
+                color={theme === "dark" ? "#a6a59f" : "#55544f"}
+                shineColor={theme === "dark" ? "#ffffff" : "#0a0a0a"}
+                speed={3.2}
+                delay={0.6}
+                className="font-medium"
+              />
             </p>
+            <p className="mt-2.5 max-w-[540px] font-mono text-[11px] leading-[1.65] tracking-[0.06em] text-[var(--subtle)]">
+              BCA student focused on TypeScript, Next.js 16, C# .NET 10, and local-first automation—shipping verified open-source tools from cloud relay to desktop binary.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
+              <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">01 // WEB SYSTEMS</span>
+              <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">02 // DESKTOP AGENTS</span>
+              <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">03 // MCP &amp; REAL-TIME</span>
+            </div>
 
             {/* Primary ShimmerButton & Secondary BorderBeam CTA */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">

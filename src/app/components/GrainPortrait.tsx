@@ -50,15 +50,15 @@ export default function GrainPortrait() {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const cssW = 460;
-      const cssH = 460;
+      const cssW = 560;
+      const cssH = 560;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const sampleW = 240;
-      const sampleH = 240;
+      const sampleW = 260;
+      const sampleH = 260;
       const off = document.createElement("canvas");
       off.width = sampleW;
       off.height = sampleH;
@@ -96,7 +96,7 @@ export default function GrainPortrait() {
       const grains: PortraitGrain[] = [];
       const centerX = cssW * 0.5;
       const centerY = cssH * 0.5;
-      const step = 1.55;
+      const step = 1.62;
 
       for (let py = 1; py < sampleH - 1; py += step) {
         for (let px = 1; px < sampleW - 1; px += step) {
@@ -138,11 +138,11 @@ export default function GrainPortrait() {
 
           const angle =
             Math.atan2(homeY - centerY, homeX - centerX) + (Math.random() - 0.5) * 1.6;
-          const dist = 75 + Math.random() * 145;
-          const startX = Math.max(12, Math.min(cssW - 12, homeX + Math.cos(angle) * dist));
-          const startY = Math.max(12, Math.min(cssH - 12, homeY + Math.sin(angle) * dist));
+          const dist = 190 + Math.random() * 290;
+          const startX = homeX + Math.cos(angle) * dist;
+          const startY = homeY + Math.sin(angle) * dist;
 
-          const radius = 0.56 + tone * 0.78;
+          const radius = 0.64 + tone * 0.88;
           const alpha = Math.min(0.98, 0.2 + tone * 0.78);
           const bucket = Math.min(
             ALPHA_BUCKETS - 1,
@@ -153,7 +153,7 @@ export default function GrainPortrait() {
             1,
             Math.hypot(homeX - centerX, homeY - centerY) / (cssW * 0.5)
           );
-          const delayMs = 120 + normDist * 260 + Math.random() * 240;
+          const delayMs = 80 + normDist * 300 + Math.random() * 260;
 
           grains.push({
             homeX,
@@ -193,7 +193,7 @@ export default function GrainPortrait() {
       const g = 0.22;
       const healMs = 850;
       const rebuildMs = 920;
-      const introMs = 1350;
+      const introMs = 1750;
       let introStartedAt: number | null = null;
 
       const settledBuckets: PortraitGrain[][] = Array.from({ length: ALPHA_BUCKETS }, () => []);
@@ -324,8 +324,8 @@ export default function GrainPortrait() {
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (reducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const scaleX = 460 / rect.width;
-    const scaleY = 460 / rect.height;
+    const scaleX = 560 / rect.width;
+    const scaleY = 560 / rect.height;
     const x = (e.clientX - rect.left) * scaleX;
     const y = (e.clientY - rect.top) * scaleY;
     const now = performance.now();
@@ -363,8 +363,8 @@ export default function GrainPortrait() {
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (reducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 460;
-    const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 460;
+    const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 560;
+    const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 560;
     const list = particlesRef.current;
     const hasLoose = list.some((p) => p.loose && !p.returning);
 
@@ -400,7 +400,7 @@ export default function GrainPortrait() {
 
   return (
     <div
-      className="relative mx-auto flex h-[320px] w-[320px] items-center justify-center sm:h-[400px] sm:w-[400px] lg:h-[460px] lg:w-[460px]"
+      className="relative mx-auto flex h-[360px] w-[360px] items-center justify-center overflow-visible sm:h-[460px] sm:w-[460px] lg:h-[560px] lg:w-[560px]"
       title={reducedMotion ? undefined : "Swipe or click to break and reform the grain portrait"}
     >
       {reducedMotion ? (
@@ -409,7 +409,7 @@ export default function GrainPortrait() {
           alt="Monochrome portrait of Kashif Ahmead"
           fill
           priority
-          sizes="(max-width: 640px) 320px, (max-width: 1024px) 400px, 460px"
+          sizes="(max-width: 640px) 360px, (max-width: 1024px) 460px, 560px"
           className="object-contain grayscale contrast-[1.15]"
         />
       ) : (
@@ -419,7 +419,7 @@ export default function GrainPortrait() {
           onPointerLeave={handlePointerLeave}
           onClick={handleClick}
           aria-label="Interactive monochrome grain portrait of Kashif Ahmead"
-          className="h-full w-full cursor-crosshair"
+          className="h-full w-full cursor-crosshair overflow-visible"
         />
       )}
     </div>
