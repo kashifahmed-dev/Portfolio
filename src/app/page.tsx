@@ -1,6 +1,7 @@
 ﻿import Navbar from "./components/Navbar";
 import HeroSection from "./components/HeroSection";
 import ProjectsClient from "./projects/ProjectsClient";
+import StackSection from "./components/StackSection";
 
 export default function HomePage() {
   return (
@@ -9,6 +10,7 @@ export default function HomePage() {
       <main>
         <HeroSection />
         <ProjectsClient />
+        <StackSection />
       </main>
     </>
   );

@@ -16,6 +16,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: "HOME", href: "/" },
   { label: "PROJECTS", href: "/#projects" },
+  { label: "STACK", href: "/#stack" },
   { label: "NEXUS", href: "https://github.com/kashifahmed-dev/nexus", external: true },
   { label: "GITHUB", href: "https://github.com/kashifahmed-dev", external: true },
 ];
@@ -24,27 +25,31 @@ export default function Navbar() {
   const { theme, toggleTheme } = useMonochromeTheme();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [inProjects, setInProjects] = useState(false);
+  const [activeSection, setActiveSection] = useState<"home" | "projects" | "stack">("home");
 
   useEffect(() => {
     if (pathname !== "/") return;
-    const target = document.getElementById("projects");
-    if (!target) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          setInProjects(entry.isIntersecting);
-        }
-      },
-      { rootMargin: "-30% 0px -55% 0px", threshold: 0 }
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
+    const projectsEl = document.getElementById("projects");
+    const stackEl = document.getElementById("stack");
+    const handleScroll = () => {
+      const y = window.scrollY + window.innerHeight * 0.35;
+      if (stackEl && y >= stackEl.offsetTop) {
+        setActiveSection("stack");
+      } else if (projectsEl && y >= projectsEl.offsetTop) {
+        setActiveSection("projects");
+      } else {
+        setActiveSection("home");
+      }
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, [pathname]);
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/" && !inProjects;
-    if (href === "/#projects") return pathname === "/projects" || (pathname === "/" && inProjects);
+    if (href === "/") return pathname === "/" && activeSection === "home";
+    if (href === "/#projects") return pathname === "/projects" || (pathname === "/" && activeSection === "projects");
+    if (href === "/#stack") return pathname === "/" && activeSection === "stack";
     return pathname.startsWith(href);
   };
 

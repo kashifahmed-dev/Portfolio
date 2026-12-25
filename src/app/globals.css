@@ -250,3 +250,41 @@ body {
     background-image: none;
   }
 }
+
+/* Stack Matrix: Orbiting Runtime Topology & Shipped-In Marquee */
+@keyframes orbitCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes orbitCCW {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes corePulse {
+  0% { transform: scale(0.92); opacity: 0.45; }
+  70% { transform: scale(1.22); opacity: 0; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+@keyframes marqueeX {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-orbit-cw { animation: orbitCW 28s linear infinite; }
+.animate-orbit-ccw { animation: orbitCCW 42s linear infinite; }
+.animate-orbit-counter-cw { animation: orbitCCW 28s linear infinite; }
+.animate-orbit-counter-ccw { animation: orbitCW 42s linear infinite; }
+.group\/orbit:hover .orbit-ring,
+.group\/orbit:hover .orbit-counter { animation-play-state: paused; }
+.animate-core-pulse { animation: corePulse 2.8s ease-out infinite; }
+.animate-marquee-x { animation: marqueeX 24s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit-cw,
+  .animate-orbit-ccw,
+  .animate-orbit-counter-cw,
+  .animate-orbit-counter-ccw,
+  .animate-core-pulse,
+  .animate-marquee-x {
+    animation: none !important;
+  }
+}
