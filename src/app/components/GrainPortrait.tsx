@@ -23,6 +23,9 @@ interface PortraitGrain {
   returnFromX: number;
   returnFromY: number;
   delayMs: number;
+  scatterX: number;
+  scatterY: number;
+  scrollDelay: number;
 }
 
 const PORTRAIT_SRC = "/portrait-cutout.png";
@@ -32,6 +35,8 @@ export default function GrainPortrait() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<PortraitGrain[]>([]);
   const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const scrollTargetRef = useRef(0);
+  const scrollCurrentRef = useRef(0);
   const reducedMotion = usePrefersReducedMotion();
   const { theme } = useMonochromeTheme();
 
@@ -39,6 +44,12 @@ export default function GrainPortrait() {
     if (reducedMotion) return;
     let cancelled = false;
     let rafId = 0;
+    const updateScrollTarget = () => {
+      const y = window.scrollY || 0;
+      scrollTargetRef.current = Math.max(0, Math.min(1, (y - 30) / 820));
+    };
+    updateScrollTarget();
+    window.addEventListener("scroll", updateScrollTarget, { passive: true });
 
     const img = new window.Image();
     img.crossOrigin = "anonymous";
@@ -173,6 +184,9 @@ export default function GrainPortrait() {
             returnFromX: startX,
             returnFromY: startY,
             delayMs,
+            scatterX: Math.cos(angle) * (85 + Math.random() * 175),
+            scatterY: Math.sin(angle) * (75 + Math.random() * 155) - (12 + Math.random() * 40),
+            scrollDelay: (1 - normDist) * 0.34 + Math.random() * 0.1,
           });
         }
       }
@@ -208,6 +222,12 @@ export default function GrainPortrait() {
             initList[i].returnStart = frameNow;
           }
         }
+
+        scrollCurrentRef.current += (scrollTargetRef.current - scrollCurrentRef.current) * 0.12;
+        if (Math.abs(scrollTargetRef.current - scrollCurrentRef.current) < 0.0005) {
+          scrollCurrentRef.current = scrollTargetRef.current;
+        }
+        const scrollScatter = scrollCurrentRef.current;
 
         ctx.clearRect(0, 0, cssW, cssH);
 
@@ -276,6 +296,15 @@ export default function GrainPortrait() {
 
           if (p.loose && !p.returning) {
             looseBuckets[p.bucket].push(p);
+          } else if (scrollScatter > 0.002) {
+            const localT = Math.max(0, Math.min(1, (scrollScatter - p.scrollDelay) / Math.max(0.15, 1 - p.scrollDelay)));
+            const easedS = localT * localT * (3 - 2 * localT);
+            const fadeBucket = Math.max(0, Math.floor(p.bucket * (1 - easedS * 0.52)));
+            if (easedS > 0.06) {
+              looseBuckets[fadeBucket].push(p);
+            } else {
+              settledBuckets[p.bucket].push(p);
+            }
           } else {
             settledBuckets[p.bucket].push(p);
           }
@@ -288,8 +317,18 @@ export default function GrainPortrait() {
             ctx.beginPath();
             for (let i = 0; i < group.length; i++) {
               const p = group[i];
-              ctx.moveTo(p.x + p.radius, p.y);
-              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              let dx = p.x;
+              let dy = p.y;
+              let dr = p.radius;
+              if (scrollScatter > 0.002 && !(p.loose && !p.returning)) {
+                const localT = Math.max(0, Math.min(1, (scrollScatter - p.scrollDelay) / Math.max(0.15, 1 - p.scrollDelay)));
+                const easedS = localT * localT * (3 - 2 * localT);
+                dx += p.scatterX * easedS;
+                dy += p.scatterY * easedS;
+                dr = p.radius * (1 - easedS * 0.3);
+              }
+              ctx.moveTo(dx + dr, dy);
+              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
             }
             ctx.fill();
           }
@@ -300,8 +339,18 @@ export default function GrainPortrait() {
             ctx.beginPath();
             for (let i = 0; i < lGroup.length; i++) {
               const p = lGroup[i];
-              ctx.moveTo(p.x + p.radius, p.y);
-              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              let dx = p.x;
+              let dy = p.y;
+              let dr = p.radius;
+              if (scrollScatter > 0.002 && !(p.loose && !p.returning)) {
+                const localT = Math.max(0, Math.min(1, (scrollScatter - p.scrollDelay) / Math.max(0.15, 1 - p.scrollDelay)));
+                const easedS = localT * localT * (3 - 2 * localT);
+                dx += p.scatterX * easedS;
+                dy += p.scatterY * easedS;
+                dr = p.radius * (1 - easedS * 0.3);
+              }
+              ctx.moveTo(dx + dr, dy);
+              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
             }
             ctx.fill();
           }
@@ -317,12 +366,13 @@ export default function GrainPortrait() {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("scroll", updateScrollTarget);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [reducedMotion, theme]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (reducedMotion) return;
+    if (reducedMotion || scrollTargetRef.current > 0.22) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const scaleX = 560 / rect.width;
     const scaleY = 560 / rect.height;
