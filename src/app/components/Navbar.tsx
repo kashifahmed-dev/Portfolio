@@ -154,9 +154,13 @@ export default function Navbar() {
 
           <a
             href="mailto:kashif.ahmead@itmdrdn.in?subject=Engineering%20Opportunity"
-            className="relative hidden h-10 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-4 font-mono text-[11px] tracking-[0.12em] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--bg)] sm:inline-flex"
+            className="group relative hidden h-10 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-4 font-mono text-[11px] tracking-[0.12em] text-[var(--ink)] transition-colors duration-200 hover:border-[var(--ink)] hover:text-[var(--bg)] sm:inline-flex"
           >
             <BorderBeam duration={7} delay={1.5} />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[1px] z-[1] rounded-[inherit] bg-[var(--ink)] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            />
             <span className="relative z-10">GET IN TOUCH</span>
           </a>
 
