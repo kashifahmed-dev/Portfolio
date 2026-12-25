@@ -1,5 +1,6 @@
-import Navbar from "./components/Navbar";
+﻿import Navbar from "./components/Navbar";
 import HeroSection from "./components/HeroSection";
+import ProjectsClient from "./projects/ProjectsClient";
 
 export default function HomePage() {
   return (
@@ -7,6 +8,7 @@ export default function HomePage() {
       <Navbar />
       <main>
         <HeroSection />
+        <ProjectsClient />
       </main>
     </>
   );

@@ -203,7 +203,7 @@ export default function ProjectsClient() {
     featuredProject?.architecture?.[0];
 
   return (
-    <section className="relative min-h-[calc(100dvh-72px)] w-full overflow-hidden px-4 py-8 sm:px-8 lg:px-10">
+    <section id="projects" className="relative scroll-mt-[72px] min-h-[calc(100dvh-72px)] w-full overflow-hidden border-t border-[var(--rule)] px-4 py-12 sm:px-8 lg:px-10">
       {/* Subtle architectural dot matrix background */}
       <div
         aria-hidden="true"
@@ -240,9 +240,9 @@ export default function ProjectsClient() {
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
             </div>
 
-            <h1 className="text-[clamp(2.1rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
+            <h2 className="text-[clamp(2.1rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
               Selected Systems &amp; Builds.
-            </h1>
+            </h2>
 
             <p className="max-w-[600px] text-[15px] leading-[1.6] text-[var(--muted)]">
               Pinned engineering work from{" "}
@@ -519,7 +519,7 @@ export default function ProjectsClient() {
         {/* Bottom navigation & telemetry bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-5 font-mono text-[11px] tracking-[0.12em]">
           <Link
-            href="/"
+            href="/#hero"
             className="inline-flex items-center gap-2 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />

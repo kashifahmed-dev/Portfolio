@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -303,7 +303,7 @@ export default function HeroSection() {
             {/* Primary ShimmerButton & Secondary BorderBeam CTA */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
               <Link
-                href="/projects"
+                href="#projects"
                 className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] bg-[var(--pill-bg)] px-6 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--pill-ink)] transition-opacity hover:opacity-95"
               >
                 <span

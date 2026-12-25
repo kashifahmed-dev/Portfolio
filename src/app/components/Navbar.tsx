@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
@@ -15,7 +15,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "HOME", href: "/" },
-  { label: "PROJECTS", href: "/projects" },
+  { label: "PROJECTS", href: "/#projects" },
   { label: "NEXUS", href: "https://github.com/kashifahmed-dev/nexus", external: true },
   { label: "GITHUB", href: "https://github.com/kashifahmed-dev", external: true },
 ];
@@ -24,9 +24,27 @@ export default function Navbar() {
   const { theme, toggleTheme } = useMonochromeTheme();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [inProjects, setInProjects] = useState(false);
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const target = document.getElementById("projects");
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          setInProjects(entry.isIntersecting);
+        }
+      },
+      { rootMargin: "-30% 0px -55% 0px", threshold: 0 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [pathname]);
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
+    if (href === "/") return pathname === "/" && !inProjects;
+    if (href === "/#projects") return pathname === "/projects" || (pathname === "/" && inProjects);
     return pathname.startsWith(href);
   };
 
