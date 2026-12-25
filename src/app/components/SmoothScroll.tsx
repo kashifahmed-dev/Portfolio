@@ -2,11 +2,15 @@
 
 import { useEffect } from "react";
 import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
+gsap.registerPlugin(ScrollTrigger);
+
 /**
- * Smooth, GPU-friendly scrolling via Lenis. Skipped entirely when the user
- * prefers reduced motion (native scrolling is preserved).
+ * Silky inertia scrolling via Lenis synced with GSAP ScrollTrigger.
+ * Skipped completely when prefers-reduced-motion is enabled.
  */
 export default function SmoothScroll() {
   const reduced = usePrefersReducedMotion();
@@ -15,20 +19,22 @@ export default function SmoothScroll() {
     if (reduced) return;
 
     const lenis = new Lenis({
-      lerp: 0.09,
-      wheelMultiplier: 1,
+      lerp: 0.085,
+      wheelMultiplier: 0.95,
       smoothWheel: true,
+      anchors: true,
     });
 
-    let rafId = 0;
-    const loop = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(loop);
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
     };
-    rafId = requestAnimationFrame(loop);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      gsap.ticker.remove(tick);
       lenis.destroy();
     };
   }, [reduced]);

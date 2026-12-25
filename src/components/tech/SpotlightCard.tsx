@@ -49,13 +49,13 @@ export default function SpotlightCard({
     >
       {withBeam && <BorderBeam duration={beamDuration} delay={beamDelay} />}
 
-      {/* Monochrome cursor spotlight sheen */}
+      {/* Monochrome cursor spotlight sheen (theme-aware) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: pos.active ? 1 : 0,
-          background: `radial-gradient(360px circle at ${pos.x}px ${pos.y}px, rgba(244, 243, 239, 0.08), transparent 65%)`,
+          background: `radial-gradient(420px circle at ${pos.x}px ${pos.y}px, var(--spotlight), transparent 65%)`,
         }}
       />
 

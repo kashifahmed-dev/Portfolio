@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import GravityLetters from "@/components/GravityLetters";
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import ShinyText from "@/components/ShinyText";
+import Magnet from "@/components/Magnet";
+import RotatingText from "@/components/RotatingText";
 import HeroBackdrop from "@/components/tech/HeroBackdrop";
 import GrainPortrait from "./GrainPortrait";
 import ISTClock from "./ISTClock";
@@ -148,7 +150,7 @@ export default function HeroSection() {
     <section
       id="hero"
       onMouseMove={handleMouseMove}
-      className="relative flex min-h-[calc(100dvh-72px)] w-full flex-col justify-between overflow-hidden px-4 py-6 sm:px-8 lg:px-10"
+      className="relative flex min-h-[calc(100dvh-72px)] w-full flex-col justify-between overflow-hidden px-4 py-3.5 sm:px-8 sm:py-4 lg:px-10"
     >
       {/* Interactive DotGrid + Rotating Radar Rings + AnimatedBeam Leader Pulses */}
       <HeroBackdrop activeNode={activeNode} />
@@ -190,7 +192,7 @@ export default function HeroSection() {
       </div>
 
       {/* Main center stage + larger auto-animated side tech nodes */}
-      <div className="relative z-20 mx-auto my-auto flex w-full max-w-[1360px] flex-col items-center justify-center py-4">
+      <div className="relative z-20 mx-auto my-auto flex w-full max-w-[1360px] flex-col items-center justify-center py-1 sm:py-2">
         {/* Left desktop tech nodes */}
         <div
           id="stack-nodes"
@@ -220,6 +222,8 @@ export default function HeroSection() {
                   </div>
                 </div>
                 <div
+                  data-tech-node={node.id}
+                  data-tech-side="left"
                   className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
@@ -250,6 +254,8 @@ export default function HeroSection() {
                 className="animate-node-float group flex cursor-default items-center justify-start gap-4"
               >
                 <div
+                  data-tech-node={node.id}
+                  data-tech-side="right"
                   className={`relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--surface)] transition-transform duration-300 group-hover:scale-105 ${
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
@@ -272,7 +278,7 @@ export default function HeroSection() {
 
         {/* Centered Organic Grain-Compiled Portrait + Overlapping Gravity Headline */}
         <div className="relative flex w-full max-w-[740px] flex-col items-center text-center">
-          <div className="-mb-12 overflow-visible sm:-mb-16 lg:-mb-20">
+          <div className="-mb-10 overflow-visible sm:-mb-14 lg:-mb-16">
             <GrainPortrait />
           </div>
 
@@ -306,38 +312,55 @@ export default function HeroSection() {
                 className="font-medium"
               />
             </p>
-            <p className="mt-2.5 max-w-[540px] font-mono text-[11px] leading-[1.65] tracking-[0.06em] text-[var(--subtle)]">
-              BCA student focused on TypeScript, Next.js 16, C# .NET 10, and local-first automation—shipping verified open-source tools from cloud relay to desktop binary.
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 font-mono text-[10.5px] tracking-[0.12em] text-[var(--subtle)]">
+              <span>FOCUS //</span>
+              <RotatingText
+                texts={[
+                  "TYPESCRIPT & NEXT.JS 16",
+                  "WINDOWS C# .NET 10 AGENTS",
+                  "MCP TOOL PROTOCOLS",
+                  "LOW-LATENCY WS RELAYS",
+                ]}
+                effect="blur"
+                rotationInterval={2800}
+                pauseOnHover
+                mainClassName="font-medium text-[var(--ink)]"
+              />
+            </div>
+
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
               <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">01 // WEB SYSTEMS</span>
               <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">02 // DESKTOP AGENTS</span>
               <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">03 // MCP &amp; REAL-TIME</span>
             </div>
 
-            {/* Primary ShimmerButton & Secondary BorderBeam CTA */}
+            {/* Primary Magnetic ShimmerButton & Secondary BorderBeam CTA */}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
-              <Link
-                href="#projects"
-                className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] bg-[var(--pill-bg)] px-6 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--pill-ink)] transition-opacity hover:opacity-95"
-              >
-                <span
-                  aria-hidden="true"
-                  className="animate-shimmer-sweep pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-black/20 to-transparent"
-                />
-                <span className="relative z-10">EXPLORE SYSTEMS</span>
-                <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
+              <Magnet padding={48} magnetStrength={3} maxOffset={8}>
+                <Link
+                  href="#projects"
+                  className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] bg-[var(--pill-bg)] px-6 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--pill-ink)] transition-opacity hover:opacity-95"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="animate-shimmer-sweep pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-[var(--shimmer-ink)] to-transparent"
+                  />
+                  <span className="relative z-10">EXPLORE SYSTEMS</span>
+                  <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              </Magnet>
 
-              <a
-                href="https://github.com/kashifahmed-dev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-6 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-              >
-                <BorderBeam duration={5.2} delay={1} />
-                <span className="relative z-10">GITHUB</span>
-              </a>
+              <Magnet padding={48} magnetStrength={3} maxOffset={8}>
+                <a
+                  href="https://github.com/kashifahmed-dev"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-6 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                >
+                  <BorderBeam duration={5.2} delay={1} />
+                  <span className="relative z-10">GITHUB</span>
+                </a>
+              </Magnet>
             </div>
           </div>
 
@@ -376,9 +399,15 @@ export default function HeroSection() {
         <div className="mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-[10px] tracking-[0.14em] text-[var(--subtle)]">
           <span>DEHRADUN, IN</span>
           <span aria-hidden="true">{"//"}</span>
-          <ISTClock surface={theme} />
+          <ISTClock />
           <span aria-hidden="true">{"//"}</span>
-          <span className="text-[var(--muted)]">INTERNSHIP READY 2026</span>
+          <a
+            href="#projects"
+            className="inline-flex items-center gap-1.5 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            <span>SCROLL TO INSPECT</span>
+            <ArrowDown className="animate-scroll-cue h-3 w-3" aria-hidden="true" />
+          </a>
         </div>
 
         <span

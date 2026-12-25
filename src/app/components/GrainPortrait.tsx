@@ -450,7 +450,7 @@ export default function GrainPortrait() {
 
   return (
     <div
-      className="relative mx-auto flex h-[360px] w-[360px] items-center justify-center overflow-visible sm:h-[460px] sm:w-[460px] lg:h-[560px] lg:w-[560px]"
+      className="relative mx-auto flex h-[300px] w-[300px] items-center justify-center overflow-visible sm:h-[390px] sm:w-[390px] lg:h-[430px] lg:w-[430px] xl:h-[460px] xl:w-[460px]"
       title={reducedMotion ? undefined : "Swipe or click to break and reform the grain portrait"}
     >
       {reducedMotion ? (
@@ -459,7 +459,8 @@ export default function GrainPortrait() {
           alt="Monochrome portrait of Kashif Ahmead"
           fill
           priority
-          sizes="(max-width: 640px) 360px, (max-width: 1024px) 460px, 560px"
+          unoptimized
+          sizes="(max-width: 640px) 300px, (max-width: 1024px) 390px, 460px"
           className="object-contain grayscale contrast-[1.15]"
         />
       ) : (

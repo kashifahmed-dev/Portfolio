@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-interface ISTClockProps {
-  surface?: "light" | "dark";
-}
-
-export default function ISTClock({ surface = "light" }: ISTClockProps) {
+export default function ISTClock() {
   const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
@@ -24,19 +20,13 @@ export default function ISTClock({ surface = "light" }: ISTClockProps) {
     return () => clearInterval(id);
   }, []);
 
-  const isDark = surface === "dark";
-
   return (
     <span
       suppressHydrationWarning
-      className={`font-mono text-[11px] uppercase tracking-[0.08em] tabular-nums ${
-        isDark ? "text-[#A6A59F]" : "text-[#62615C]"
-      }`}
+      className="font-mono text-[10px] uppercase tracking-[0.12em] tabular-nums text-[var(--subtle)]"
     >
       IST{" "}
-      <span className={isDark ? "text-[#F4F3EF]" : "text-[#0A0A0A]"}>
-        {time ?? "--:--:--"}
-      </span>
+      <span className="text-[var(--ink)]">{time ?? "--:--:--"}</span>
     </span>
   );
 }

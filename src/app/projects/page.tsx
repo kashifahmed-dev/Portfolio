@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import PortfolioShell from "../components/PortfolioShell";
+import Navbar from "../components/Navbar";
+import ContactSection from "../components/ContactSection";
 import ProjectsClient from "./ProjectsClient";
 
 export const metadata: Metadata = {
@@ -10,8 +11,12 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   return (
-    <PortfolioShell>
-      <ProjectsClient />
-    </PortfolioShell>
+    <>
+      <Navbar />
+      <main id="main-content">
+        <ProjectsClient standalone />
+        <ContactSection />
+      </main>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { animate, onScroll, stagger } from "animejs";
@@ -33,7 +33,7 @@ export function RevealLine({ className }: { className?: string }) {
     <div
       ref={ref}
       aria-hidden="true"
-      className={cn("h-px w-full origin-left bg-orange-50/15", className)}
+      className={cn("h-px w-full origin-left bg-[var(--rule-strong)]", className)}
     />
   );
 }

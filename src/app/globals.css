@@ -21,6 +21,9 @@
   --pill-ink: #0a0a0c;
   --beam: rgba(255, 255, 255, 0.92);
   --beam-dim: rgba(244, 243, 239, 0.25);
+  --spotlight: rgba(244, 243, 239, 0.09);
+  --surface-glass: rgba(10, 10, 12, 0.84);
+  --shimmer-ink: rgba(0, 0, 0, 0.22);
   color-scheme: dark;
 }
 
@@ -30,7 +33,7 @@
   --surface-elevated: #dfded8;
   --ink: #0a0a0a;
   --muted: #5e5d58;
-  --subtle: #8b8a84;
+  --subtle: #787771;
   --rule: rgba(10, 10, 10, 0.14);
   --rule-strong: rgba(10, 10, 10, 0.32);
   --ring: rgba(10, 10, 10, 0.15);
@@ -38,6 +41,9 @@
   --pill-ink: #f4f3ef;
   --beam: rgba(10, 10, 10, 0.88);
   --beam-dim: rgba(10, 10, 10, 0.22);
+  --spotlight: rgba(10, 10, 10, 0.065);
+  --surface-glass: rgba(241, 240, 236, 0.86);
+  --shimmer-ink: rgba(255, 255, 255, 0.28);
   color-scheme: light;
 }
 
@@ -51,9 +57,14 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: var(--bg);
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -64,7 +75,46 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  transition: background-color 220ms ease, color 220ms ease;
+  transition: background-color 260ms ease, color 260ms ease;
+}
+
+/* Tactile monochrome architectural grain for subtle surface materiality */
+.grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+[data-theme="light"] .grain-overlay {
+  opacity: 0.024;
+  mix-blend-mode: multiply;
+}
+
+/* Accessible skip link */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 3px;
+  border: 1px solid var(--ink);
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: translateY(-200%);
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 @media (min-width: 1024px) {
@@ -84,6 +134,66 @@ body {
 :focus-visible {
   outline: 1.5px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Native dialog backdrop transition */
+dialog.ka-dialog {
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  padding: 0;
+  margin: auto;
+  max-width: min(860px, calc(100vw - 24px));
+  max-height: calc(100dvh - 36px);
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 32px 90px -24px rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    display 220ms,
+    overlay 220ms;
+  transition-behavior: allow-discrete;
+}
+
+dialog.ka-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog.ka-dialog[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+dialog.ka-dialog::backdrop {
+  background: rgba(6, 6, 8, 0.72);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition:
+    opacity 220ms ease,
+    display 220ms,
+    overlay 220ms;
+  transition-behavior: allow-discrete;
+}
+
+dialog.ka-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.ka-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+[data-theme="light"] dialog.ka-dialog::backdrop {
+  background: rgba(241, 240, 236, 0.78);
 }
 
 /* Blur-to-sharp editorial reveal */
@@ -159,6 +269,55 @@ body {
   animation-delay: var(--pulse-delay, 0s);
 }
 
+/* Schematic connector pulse (used by NexusSchematic) */
+@keyframes schematicBeamPulse {
+  0% {
+    stroke-dashoffset: 42;
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
+.animate-beam-pulse {
+  animation: schematicBeamPulse 2.2s linear infinite;
+}
+
+/* Terminal cursor blink (gentle, well below flash threshold) */
+@keyframes terminalCursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.15;
+  }
+}
+
+.cursor-blink {
+  animation: terminalCursorBlink 1.15s steps(1) infinite;
+}
+
+/* Scroll cue bounce */
+@keyframes scrollCueDrop {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+
+.animate-scroll-cue {
+  animation: scrollCueDrop 2.1s ease-in-out infinite;
+}
+
 /* React Bits-inspired slow radar & drafting ring rotation */
 @keyframes radarSpinSlow {
   0% {
@@ -228,29 +387,6 @@ body {
   animation: shinyTextSweep 5.5s linear infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .reveal-blur,
-  .animate-border-beam,
-  .animate-node-float,
-  .animate-svg-beam,
-  .animate-radar-cw,
-  .animate-radar-ccw,
-  .animate-shimmer-sweep,
-  .shiny-mono-text {
-    animation: none !important;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-  }
-  .shiny-mono-text {
-    color: var(--muted);
-    background-image: none;
-  }
-}
-
 /* Stack Matrix: Orbiting Runtime Topology & Shipped-In Marquee */
 @keyframes orbitCW {
   from { transform: rotate(0deg); }
@@ -274,11 +410,30 @@ body {
 .animate-orbit-counter-cw { animation: orbitCCW 28s linear infinite; }
 .animate-orbit-counter-ccw { animation: orbitCW 42s linear infinite; }
 .group\/orbit:hover .orbit-ring,
-.group\/orbit:hover .orbit-counter { animation-play-state: paused; }
+.group\/orbit:hover .orbit-counter,
+.orbit-paused .orbit-ring,
+.orbit-paused .orbit-counter { animation-play-state: paused; }
 .animate-core-pulse { animation: corePulse 2.8s ease-out infinite; }
 .animate-marquee-x { animation: marqueeX 24s linear infinite; }
+.marquee-paused { animation-play-state: paused !important; }
+
+/* Subtle architectural drafting section cross-grid */
+.drafting-rule-top {
+  border-top: 1px solid var(--rule);
+}
 
 @media (prefers-reduced-motion: reduce) {
+  .reveal-blur,
+  .animate-border-beam,
+  .animate-node-float,
+  .animate-svg-beam,
+  .animate-beam-pulse,
+  .animate-scroll-cue,
+  .cursor-blink,
+  .animate-radar-cw,
+  .animate-radar-ccw,
+  .animate-shimmer-sweep,
+  .shiny-mono-text,
   .animate-orbit-cw,
   .animate-orbit-ccw,
   .animate-orbit-counter-cw,
@@ -286,5 +441,18 @@ body {
   .animate-core-pulse,
   .animate-marquee-x {
     animation: none !important;
+  }
+  .reveal-blur {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .shiny-mono-text {
+    color: var(--muted);
+    background-image: none;
+  }
+  dialog.ka-dialog,
+  dialog.ka-dialog::backdrop {
+    transition: none;
   }
 }
