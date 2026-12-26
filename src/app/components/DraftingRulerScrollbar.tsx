@@ -7,8 +7,16 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
 } from "react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import {
+  getLenisInstance,
+  scrollByY,
+  scrollToSectionEl,
+  scrollToY,
+  subscribeLenisScroll,
+} from "@/lib/lenisBridge";
 
 const TICKS = Array.from({ length: 41 }, (_, i) => i);
 
@@ -37,11 +45,30 @@ function formatSectionLabel(id: string, el: HTMLElement): string {
   return id.replace(/[-_]+/g, " ").toUpperCase();
 }
 
+function readScrollMetrics(overrideY?: number, overrideLimit?: number) {
+  const scrollingEl = document.scrollingElement ?? document.documentElement;
+  const maxScroll =
+    overrideLimit !== undefined && Number.isFinite(overrideLimit)
+      ? Math.max(0, overrideLimit)
+      : Math.max(0, scrollingEl.scrollHeight - window.innerHeight);
+  const y =
+    overrideY !== undefined && Number.isFinite(overrideY)
+      ? Math.max(0, Math.min(maxScroll, overrideY))
+      : Math.max(0, window.scrollY ?? scrollingEl.scrollTop ?? 0);
+  const progress = maxScroll <= 0 ? 0 : Math.min(1, Math.max(0, y / maxScroll));
+  return { y, maxScroll, progress };
+}
+
 export default function DraftingRulerScrollbar() {
   const reduced = usePrefersReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const thumbRef = useRef<HTMLDivElement | null>(null);
+  const percentTextRef = useRef<HTMLSpanElement | null>(null);
   const isDraggingRef = useRef(false);
   const lastScrollYRef = useRef(0);
+  const activeIndexRef = useRef(0);
+  const lastPercentRef = useRef(-1);
+  const lastDirRef = useRef<"down" | "up">("down");
 
   const [progress, setProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -50,22 +77,68 @@ export default function DraftingRulerScrollbar() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollDir, setScrollDir] = useState<"down" | "up">("down");
 
-  const [bannerSection, setBannerSection] = useState<{
+  const [bannerState, setBannerState] = useState<{
     id: string;
     label: string;
     key: number;
+    visible: boolean;
   } | null>(null);
-  const [bannerVisible, setBannerVisible] = useState(false);
+
   const prevActiveIdRef = useRef<string | null>(null);
   const bannerKeyRef = useRef(0);
   const sectionsRef = useRef<PageSection[]>([]);
   const sectionsSigRef = useRef("");
 
+  const applyVisualThumb = useCallback((nextProgress: number) => {
+    const clamped = Math.min(1, Math.max(0, nextProgress));
+    const pct = Math.round(clamped * 100);
+    if (thumbRef.current) {
+      thumbRef.current.style.top = `calc(16px + ${clamped} * (100% - 32px))`;
+    }
+    if (percentTextRef.current) {
+      percentTextRef.current.textContent = String(pct).padStart(3, "0") + "%";
+    }
+    if (trackRef.current) {
+      trackRef.current.setAttribute("aria-valuenow", String(pct));
+    }
+    return pct;
+  }, []);
+
+  const triggerBanner = useCallback(
+    (section: PageSection | undefined, idx: number) => {
+      if (!section) return;
+      if (idx === 0) {
+        prevActiveIdRef.current = section.id;
+        setBannerState((prev) => (prev ? { ...prev, visible: false } : null));
+        return;
+      }
+      if (prevActiveIdRef.current !== section.id) {
+        prevActiveIdRef.current = section.id;
+        bannerKeyRef.current += 1;
+        const nextKey = bannerKeyRef.current;
+        setBannerState({
+          id: section.id,
+          label: section.label,
+          key: nextKey,
+          visible: false,
+        });
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            setBannerState((prev) =>
+              prev && prev.key === nextKey ? { ...prev, visible: true } : prev
+            );
+          });
+        });
+      }
+    },
+    []
+  );
+
   const measureSections = useCallback(() => {
     const main = document.querySelector("main") ?? document.body;
     const nodes = Array.from(main.querySelectorAll<HTMLElement>("section[id]"));
-    const doc = document.documentElement;
-    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const scrollingEl = document.scrollingElement ?? document.documentElement;
+    const maxScroll = Math.max(1, scrollingEl.scrollHeight - window.innerHeight);
 
     const measured: PageSection[] = nodes
       .filter((el) => el.id && el.offsetHeight > 0)
@@ -93,19 +166,27 @@ export default function DraftingRulerScrollbar() {
   }, []);
 
   const syncFromScroll = useCallback(
-    (knownSections?: PageSection[]) => {
-      const doc = document.documentElement;
-      const maxScroll = doc.scrollHeight - window.innerHeight;
-      const y = window.scrollY;
+    (knownSections?: PageSection[], overrideY?: number, overrideLimit?: number) => {
+      const { y, maxScroll, progress: nextProgress } = readScrollMetrics(
+        overrideY,
+        overrideLimit
+      );
 
       if (Math.abs(y - lastScrollYRef.current) > 1) {
-        setScrollDir(y > lastScrollYRef.current ? "down" : "up");
+        const nextDir = y > lastScrollYRef.current ? "down" : "up";
         lastScrollYRef.current = y;
+        if (nextDir !== lastDirRef.current) {
+          lastDirRef.current = nextDir;
+          setScrollDir(nextDir);
+        }
       }
 
-      const nextProgress =
-        maxScroll <= 0 ? 0 : Math.min(1, Math.max(0, y / maxScroll));
-      setProgress(nextProgress);
+      // Update thumb DOM immediately at 60/120fps without waiting on React reconciliation
+      const pct = applyVisualThumb(nextProgress);
+      if (pct !== lastPercentRef.current) {
+        lastPercentRef.current = pct;
+        setProgress(nextProgress);
+      }
 
       const list = knownSections ?? sectionsRef.current;
       if (list.length === 0) return;
@@ -121,99 +202,119 @@ export default function DraftingRulerScrollbar() {
         nextIdx = list.length - 1;
       }
 
-      setActiveIndex(nextIdx);
+      if (nextIdx !== activeIndexRef.current) {
+        activeIndexRef.current = nextIdx;
+        setActiveIndex(nextIdx);
+        triggerBanner(list[nextIdx], nextIdx);
+      }
     },
-    []
+    [applyVisualThumb, triggerBanner]
   );
 
+  // Measure sections + listen to resize, DOM changes, native scroll, AND Lenis scroll
   useEffect(() => {
-    const list = measureSections();
-    syncFromScroll(list);
-
-    const handleResize = () => {
-      const updated = measureSections();
-      syncFromScroll(updated);
+    let rafId = 0;
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const updated = measureSections();
+        syncFromScroll(updated);
+      });
     };
 
-    const ro = new ResizeObserver(handleResize);
-    ro.observe(document.documentElement);
+    const initialList = measureSections();
+    syncFromScroll(initialList);
 
-    const mo = new MutationObserver(handleResize);
+    const ro = new ResizeObserver(scheduleMeasure);
+    ro.observe(document.documentElement);
+    ro.observe(document.body);
+
+    const mo = new MutationObserver(scheduleMeasure);
     const main = document.querySelector("main") ?? document.body;
     mo.observe(main, { childList: true, subtree: false });
 
-    window.addEventListener("resize", handleResize, { passive: true });
+    const onNativeScroll = () => syncFromScroll();
+    const unsubLenis = subscribeLenisScroll((scrollY, limit) => {
+      syncFromScroll(undefined, scrollY, limit);
+    });
+
+    window.addEventListener("scroll", onNativeScroll, { passive: true });
+    document.addEventListener("scroll", onNativeScroll, { passive: true, capture: true });
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
+    window.addEventListener("load", scheduleMeasure, { passive: true });
+
     return () => {
+      cancelAnimationFrame(rafId);
       ro.disconnect();
       mo.disconnect();
-      window.removeEventListener("resize", handleResize);
+      unsubLenis();
+      window.removeEventListener("scroll", onNativeScroll);
+      document.removeEventListener("scroll", onNativeScroll, { capture: true });
+      window.removeEventListener("resize", scheduleMeasure);
+      window.removeEventListener("load", scheduleMeasure);
     };
   }, [measureSections, syncFromScroll]);
 
+  const scrollToClientY = useCallback(
+    (clientY: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      if (rect.height <= 0) return;
+
+      const pad = 16;
+      const usableHeight = Math.max(1, rect.height - pad * 2);
+      const ratio = Math.min(
+        1,
+        Math.max(0, (clientY - (rect.top + pad)) / usableHeight)
+      );
+
+      const { maxScroll } = readScrollMetrics();
+      const targetY = ratio * maxScroll;
+
+      applyVisualThumb(ratio);
+      setProgress(ratio);
+      lastPercentRef.current = Math.round(ratio * 100);
+      scrollToY(targetY, true);
+      syncFromScroll(undefined, targetY, maxScroll);
+    },
+    [applyVisualThumb, syncFromScroll]
+  );
+
+  // Window-level drag listeners as rock-solid fallback even if pointer leaves scrollbar or capture drops
   useEffect(() => {
-    const onScroll = () => syncFromScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [syncFromScroll]);
-
-  useEffect(() => {
-    const active = sections[activeIndex];
-    if (!active) return;
-
-    if (activeIndex === 0) {
-      prevActiveIdRef.current = active.id;
-      setBannerVisible(false);
-      return;
-    }
-
-    if (prevActiveIdRef.current !== active.id) {
-      prevActiveIdRef.current = active.id;
-      bannerKeyRef.current += 1;
-      setBannerSection({
-        id: active.id,
-        label: active.label,
-        key: bannerKeyRef.current,
-      });
-      setBannerVisible(false);
-      let raf2 = 0;
-      const raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => setBannerVisible(true));
-      });
-      return () => {
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
-      };
-    } else {
-      setBannerVisible(true);
-    }
-  }, [activeIndex, sections]);
-
-  const scrollToClientY = useCallback((clientY: number) => {
-    const track = trackRef.current;
-    if (!track) return;
-    const rect = track.getBoundingClientRect();
-    if (rect.height <= 0) return;
-
-    const pad = 16;
-    const usableHeight = Math.max(1, rect.height - pad * 2);
-    const ratio = Math.min(
-      1,
-      Math.max(0, (clientY - (rect.top + pad)) / usableHeight)
-    );
-
-    const doc = document.documentElement;
-    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-    const targetY = ratio * maxScroll;
-
-    setProgress(ratio);
-    window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
-  }, []);
+    const onWinMove = (e: PointerEvent) => {
+      if (!isDraggingRef.current) return;
+      e.preventDefault();
+      scrollToClientY(e.clientY);
+    };
+    const onWinUp = () => {
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+    };
+    window.addEventListener("pointermove", onWinMove, { passive: false });
+    window.addEventListener("pointerup", onWinUp);
+    window.addEventListener("pointercancel", onWinUp);
+    window.addEventListener("blur", onWinUp);
+    return () => {
+      window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("pointerup", onWinUp);
+      window.removeEventListener("pointercancel", onWinUp);
+      window.removeEventListener("blur", onWinUp);
+    };
+  }, [scrollToClientY]);
 
   const handlePointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Fallback window listeners handle drag when pointer capture isn't allowed
+      }
       isDraggingRef.current = true;
       setIsDragging(true);
       scrollToClientY(e.clientY);
@@ -234,42 +335,55 @@ export default function DraftingRulerScrollbar() {
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
     setIsDragging(false);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Safe ignore
+    }
+  }, []);
+
+  const handleWheel = useCallback((e: ReactWheelEvent<HTMLElement>) => {
+    // When Lenis isn't active or when scrolling directly on the fixed ruler track,
+    // explicitly forward wheel delta so mouse-wheel scrolling always responds cleanly.
+    if (getLenisInstance()) return;
+    if (Math.abs(e.deltaY) > 0) {
+      e.preventDefault();
+      scrollByY(e.deltaY, true);
     }
   }, []);
 
   const handleKeyDown = useCallback((e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const doc = document.documentElement;
-    const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+    const { maxScroll } = readScrollMetrics();
     const step = window.innerHeight * 0.15;
     const pageStep = window.innerHeight * 0.85;
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      window.scrollBy({ top: step, behavior: "smooth" });
+      scrollByY(step);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      window.scrollBy({ top: -step, behavior: "smooth" });
+      scrollByY(-step);
     } else if (e.key === "PageDown") {
       e.preventDefault();
-      window.scrollBy({ top: pageStep, behavior: "smooth" });
+      scrollByY(pageStep);
     } else if (e.key === "PageUp") {
       e.preventDefault();
-      window.scrollBy({ top: -pageStep, behavior: "smooth" });
+      scrollByY(-pageStep);
     } else if (e.key === "Home") {
       e.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToY(0);
     } else if (e.key === "End") {
       e.preventDefault();
-      window.scrollTo({ top: maxScroll, behavior: "smooth" });
+      scrollToY(maxScroll);
     }
   }, []);
 
   const jumpToSection = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToSectionEl(el, -72);
   }, []);
 
   const percent = Math.round(progress * 100);
@@ -278,12 +392,13 @@ export default function DraftingRulerScrollbar() {
 
   const passedSections = sections.slice(0, activeIndex);
   const upcomingSections = sections.slice(activeIndex + 1);
+  const bannerVisible = Boolean(bannerState?.visible);
 
   return (
     <>
       <div
         aria-label="Page sections"
-        className="pointer-events-none fixed right-[64px] top-[76px] bottom-5 z-30 hidden select-none flex-col items-end justify-between lg:flex"
+        className="pointer-events-none fixed bottom-5 right-[64px] top-[76px] z-30 hidden select-none flex-col items-end justify-between lg:flex"
       >
         <div className="flex flex-col items-end gap-1.5">
           {passedSections.length > 0 && (
@@ -292,6 +407,7 @@ export default function DraftingRulerScrollbar() {
                 <button
                   key={sec.id}
                   type="button"
+                  data-cursor="JUMP"
                   onClick={() => jumpToSection(sec.id)}
                   className="pointer-events-auto cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--muted)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]"
                 >
@@ -305,15 +421,15 @@ export default function DraftingRulerScrollbar() {
             data-section-banner="true"
             aria-live="polite"
             className={`mt-1 flex items-center justify-end overflow-visible transition-opacity duration-300 ${
-              bannerVisible && bannerSection ? "opacity-100" : "opacity-0"
+              bannerVisible && bannerState ? "opacity-100" : "opacity-0"
             }`}
           >
-            {bannerSection && (
+            {bannerState && (
               <div
-                key={bannerSection.key}
+                key={bannerState.key}
                 className="flex items-center bg-[var(--bg)]/85 px-2 py-0.5 backdrop-blur-sm"
               >
-                {bannerSection.label.split("").map((char, idx) => {
+                {bannerState.label.split("").map((char, idx) => {
                   const isSpace = char === " ";
                   const hiddenTransform =
                     scrollDir === "up"
@@ -321,7 +437,7 @@ export default function DraftingRulerScrollbar() {
                       : "translateY(-14px) rotate(-14deg) scale(0.92)";
                   return (
                     <span
-                      key={`${bannerSection.key}-${idx}`}
+                      key={`${bannerState.key}-${idx}`}
                       style={{
                         transitionDelay: reduced ? "0ms" : `${idx * 26}ms`,
                         transform:
@@ -349,6 +465,7 @@ export default function DraftingRulerScrollbar() {
               <button
                 key={sec.id}
                 type="button"
+                data-cursor="JUMP"
                 onClick={() => jumpToSection(sec.id)}
                 className="pointer-events-auto cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--subtle)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]"
               >
@@ -359,10 +476,15 @@ export default function DraftingRulerScrollbar() {
         )}
       </div>
 
-      <aside className="fixed right-0 top-[68px] bottom-0 z-40 flex w-[28px] select-none flex-col border-l border-[var(--rule)] bg-[var(--bg)]/90 backdrop-blur-sm lg:w-[56px] lg:bg-[var(--bg)]">
+      <aside
+        onWheel={handleWheel}
+        className="fixed bottom-0 right-0 top-[72px] z-40 flex w-[28px] select-none flex-col border-l border-[var(--rule)] bg-[var(--bg)]/90 backdrop-blur-sm lg:w-[56px] lg:bg-[var(--bg)]"
+      >
         <div
           ref={trackRef}
           role="scrollbar"
+          data-cursor="DRAG"
+          aria-controls="main-content"
           aria-label="Page scroll position"
           aria-orientation="vertical"
           aria-valuemin={0}
@@ -388,7 +510,7 @@ export default function DraftingRulerScrollbar() {
                 <div key={tick} className="relative flex items-center justify-end">
                   {isMajor && (
                     <span className="mr-1.5 hidden font-mono text-[9px] tabular-nums text-[var(--subtle)] lg:inline">
-                      {tick * 2.5 === 100 ? "100" : Math.round((tick / 40) * 100)}
+                      {tick === 40 ? "100" : Math.round((tick / 40) * 100)}
                     </span>
                   )}
                   <span
@@ -425,14 +547,14 @@ export default function DraftingRulerScrollbar() {
           })}
 
           <div
+            ref={thumbRef}
             style={{ top: thumbTopStyle }}
-            className={`pointer-events-none absolute left-0 right-0 -translate-y-1/2 ${
-              isDragging ? "" : "transition-[top] duration-75 ease-out"
-            }`}
+            className="pointer-events-none absolute left-0 right-0 z-10 -translate-y-1/2 will-change-[top]"
           >
             <div className="flex items-center justify-end gap-1 pr-0.5 lg:gap-1.5 lg:pr-1">
               <span
-                className={`hidden bg-[var(--bg)] px-1 font-mono text-[9px] font-medium tabular-nums transition-colors lg:inline ${
+                ref={percentTextRef}
+                className={`hidden border border-[var(--rule-strong)] bg-[var(--bg)] px-1 py-0.5 font-mono text-[9px] font-medium tabular-nums shadow-sm transition-colors lg:inline ${
                   isDragging || isHovering
                     ? "text-[var(--ink)]"
                     : "text-[var(--ink)]/90"

@@ -10,6 +10,7 @@ import {
 } from "react";
 import ClickSpark from "@/components/ClickSpark";
 import CommandPalette from "./CommandPalette";
+import CustomCursor from "./CustomCursor";
 import DraftingRulerScrollbar from "./DraftingRulerScrollbar";
 import SmoothScroll from "./SmoothScroll";
 
@@ -71,6 +72,7 @@ export default function PortfolioShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <SmoothScroll />
+      <CustomCursor />
       <div aria-hidden="true" className="grain-overlay" />
 
       <ClickSpark
