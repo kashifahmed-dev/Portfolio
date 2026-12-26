@@ -2,29 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight, Check, Command, Copy, Mail, Send } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Check, Command, Copy, Mail } from "lucide-react";
 import { SITE_LINKS } from "@/data/portfolio";
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import Magnet from "@/components/Magnet";
 import ShinyText from "@/components/ShinyText";
-import SpotlightCard from "@/components/tech/SpotlightCard";
+import ContactForm from "./ContactForm";
 import GitHubIcon from "./GitHubIcon";
 import ISTClock from "./ISTClock";
 import { useMonochromeTheme } from "./PortfolioShell";
 
-const INQUIRY_TOPICS = [
-  "Internship 2026",
-  "Full-Stack Role",
-  "Systems / MCP",
-  "Collaboration",
-] as const;
-
 export default function ContactSection() {
   const { theme, openCommandPalette } = useMonochromeTheme();
   const [copied, setCopied] = useState(false);
-  const [topic, setTopic] = useState<(typeof INQUIRY_TOPICS)[number]>("Internship 2026");
-  const [message, setMessage] = useState("");
 
   const handleCopy = async () => {
     try {
@@ -35,10 +26,6 @@ export default function ContactSection() {
       // Clipboard API unavailable
     }
   };
-
-  const mailtoHref = `mailto:${SITE_LINKS.email}?subject=${encodeURIComponent(
-    `[${topic}] Hello Kashif`
-  )}${message.trim() ? `&body=${encodeURIComponent(message.trim())}` : ""}`;
 
   return (
     <section
@@ -76,10 +63,10 @@ export default function ContactSection() {
         {/* Main CTA Grid */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left Headline & Direct Actions */}
-          <div className="space-y-7 lg:col-span-7">
+          <div className="space-y-7 lg:col-span-6">
             <h2
               id="contact-title"
-              className="text-[clamp(2.4rem,5.4vw,4.7rem)] font-semibold leading-[0.96] tracking-[-0.04em] [text-wrap:balance]"
+              className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-semibold leading-[0.96] tracking-[-0.04em] [text-wrap:balance]"
             >
               <ShinyText
                 text="Let's build something worth maintaining."
@@ -91,8 +78,8 @@ export default function ContactSection() {
               />
             </h2>
 
-            <p className="max-w-[50ch] text-[15.5px] leading-[1.7] text-[var(--muted)]">
-              Available for paid software engineering internships, full-stack web builds, and local-first systems collaborations. Reach out directly by email or inspect every repository on GitHub.
+            <p className="max-w-[48ch] text-[15.5px] leading-[1.7] text-[var(--muted)]">
+              Available for paid software engineering internships, full-stack web builds, and local-first systems collaborations. Send a message directly through the form or reach out by email.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -154,66 +141,9 @@ export default function ContactSection() {
             </div>
           </div>
 
-          {/* Right Quick Dispatch Draft Card */}
-          <div className="lg:col-span-5">
-            <SpotlightCard withBeam beamDuration={12} className="p-5 sm:p-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-[var(--rule)] pb-3 font-mono text-[10px] tracking-[0.14em] text-[var(--subtle)]">
-                  <span>[ QUICK DISPATCH ]</span>
-                  <span>MAILTO DRAFT</span>
-                </div>
-
-                <div className="space-y-2">
-                  <span className="block font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
-                    SUBJECT TOPIC
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {INQUIRY_TOPICS.map((item) => {
-                      const active = item === topic;
-                      return (
-                        <button
-                          key={item}
-                          type="button"
-                          onClick={() => setTopic(item)}
-                          className={`cursor-pointer rounded-[3px] border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] transition-colors ${
-                            active
-                              ? "border-[var(--ink)] bg-[var(--pill-bg)] text-[var(--pill-ink)]"
-                              : "border-[var(--rule)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--rule-strong)] hover:text-[var(--ink)]"
-                          }`}
-                        >
-                          {item}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="dispatch-note"
-                    className="block font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]"
-                  >
-                    SHORT NOTE (OPTIONAL)
-                  </label>
-                  <textarea
-                    id="dispatch-note"
-                    rows={3}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Share role details, timeline, or project context..."
-                    className="w-full resize-none rounded-[4px] border border-[var(--rule-strong)] bg-[var(--bg)] px-3 py-2.5 text-[13.5px] leading-[1.55] text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--ink)] focus:outline-none"
-                  />
-                </div>
-
-                <a
-                  href={mailtoHref}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[3px] border border-[var(--ink)] bg-[var(--pill-bg)] font-mono text-[10.5px] font-medium tracking-[0.14em] text-[var(--pill-ink)] transition-opacity hover:opacity-92"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>COMPOSE EMAIL DRAFT</span>
-                </a>
-              </div>
-            </SpotlightCard>
+          {/* Right Web3Forms Direct Contact Form */}
+          <div className="lg:col-span-6">
+            <ContactForm />
           </div>
         </div>
 
