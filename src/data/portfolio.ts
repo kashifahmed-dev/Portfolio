@@ -39,7 +39,7 @@ export interface CapabilityRow {
 }
 
 export const SITE_LINKS = {
-  email: "kashif.ahmead@itmdrdn.in",
+  email: "kashifahmead8755@gmail.com",
   github: "https://github.com/kashifahmed-dev",
   nexusRepo: "https://github.com/kashifahmed-dev/nexus",
   portfolioRepo: "https://github.com/kashifahmed-dev/Portfolio",

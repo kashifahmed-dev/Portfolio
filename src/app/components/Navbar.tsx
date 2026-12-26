@@ -249,7 +249,7 @@ export default function Navbar() {
 
             <Magnet padding={36} magnetStrength={4} maxOffset={6} wrapperClassName="hidden sm:inline-block">
               <a
-                href="mailto:kashif.ahmead@itmdrdn.in?subject=Engineering%20Opportunity"
+                href="mailto:kashifahmead8755@gmail.com?subject=Engineering%20Opportunity"
                 className={`group relative inline-flex items-center justify-center overflow-hidden border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 font-mono text-[10.5px] tracking-[0.12em] text-[var(--ink)] transition-all duration-300 hover:border-[var(--ink)] hover:text-[var(--bg)] ${
                   scrolled ? "h-9 rounded-full" : "h-10 rounded-[3px]"
                 }`}
@@ -315,7 +315,7 @@ export default function Navbar() {
               <span>COMMAND PALETTE</span>
             </button>
             <a
-              href="mailto:kashif.ahmead@itmdrdn.in?subject=Engineering%20Opportunity"
+              href="mailto:kashifahmead8755@gmail.com?subject=Engineering%20Opportunity"
               className="mt-1 inline-flex h-10 items-center justify-center rounded-full bg-[var(--pill-bg)] font-mono text-[11px] font-medium tracking-[0.12em] text-[var(--pill-ink)]"
             >
               GET IN TOUCH
