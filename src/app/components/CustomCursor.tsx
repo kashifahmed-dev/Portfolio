@@ -11,12 +11,16 @@ function resolveTarget(el: Element | null): { mode: CursorMode; label: string } 
   const labeled = el.closest<HTMLElement>("[data-cursor]");
   const explicitLabel = labeled?.dataset.cursor?.trim().toUpperCase() ?? "";
 
-  if (el.closest('input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), textarea, [contenteditable="true"]')) {
+  if (
+    el.closest(
+      'input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), textarea, [contenteditable="true"]'
+    )
+  ) {
     return { mode: "text", label: "" };
   }
 
   if (el.closest('[role="scrollbar"]')) {
-    return { mode: "scrollbar", label: explicitLabel || "DRAG" };
+    return { mode: "scrollbar", label: explicitLabel || "DRAG ↕" };
   }
 
   const interactive = el.closest<HTMLElement>(
@@ -24,7 +28,10 @@ function resolveTarget(el: Element | null): { mode: CursorMode; label: string } 
   );
   if (interactive) {
     if (explicitLabel) return { mode: "interactive", label: explicitLabel };
-    if (interactive.tagName === "A" && (interactive as HTMLAnchorElement).target === "_blank") {
+    if (
+      interactive.tagName === "A" &&
+      (interactive as HTMLAnchorElement).target === "_blank"
+    ) {
       return { mode: "interactive", label: "OPEN ↗" };
     }
     return { mode: "interactive", label: "" };
@@ -38,16 +45,19 @@ function resolveTarget(el: Element | null): { mode: CursorMode; label: string } 
 }
 
 /**
- * Monochrome Precision Instrument custom cursor.
- * - Fine-pointer desktop devices only (auto-disabled on touch & reduced motion)
- * - Dual-layer GPU transform: instant crosshair dot + spring-lerped drafting ring
- * - mix-blend-difference ensures crisp contrast across both dark and light themes
- * - Yields to native cursor whenever a top-layer modal <dialog open> is active
+ * Smooth, techy Monochrome HUD Precision Cursor.
+ * - Frame-rate independent exponential damping (60/120/240Hz silky feel)
+ * - Subtle velocity-reactive elongation when gliding rapidly
+ * - Segmented 4-corner bracket reticle + rotating calibration ring on hover
+ * - Instant center crosshair dot + live micro X/Y telemetry (morphs to action tags)
+ * - Expanding monochrome ping ring on click
+ * - Fine-pointer devices only; yields automatically inside open modal <dialog>
  */
 export default function CustomCursor() {
   const reduced = usePrefersReducedMotion();
   const dotRef = useRef<HTMLDivElement | null>(null);
-  const ringRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const pingRef = useRef<HTMLDivElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
@@ -56,9 +66,10 @@ export default function CustomCursor() {
     if (!finePointerQuery.matches) return;
 
     const dot = dotRef.current;
-    const ring = ringRef.current;
+    const frame = frameRef.current;
+    const ping = pingRef.current;
     const labelEl = labelRef.current;
-    if (!dot || !ring || !labelEl) return;
+    if (!dot || !frame || !ping || !labelEl) return;
 
     let enabled = true;
     let visible = false;
@@ -67,10 +78,13 @@ export default function CustomCursor() {
     let mode: CursorMode = "default";
     let label = "";
 
-    let targetX = -100;
-    let targetY = -100;
-    let ringX = -100;
-    let ringY = -100;
+    let targetX = -120;
+    let targetY = -120;
+    let posX = -120;
+    let posY = -120;
+    let labelX = -120;
+    let labelY = -120;
+    let lastTime = 0;
     let rafId = 0;
 
     const root = document.documentElement;
@@ -79,30 +93,69 @@ export default function CustomCursor() {
     const syncVisualState = () => {
       const show = enabled && visible && !inDialog;
       dot.style.opacity = show ? "1" : "0";
-      ring.style.opacity = show ? "1" : "0";
-      labelEl.style.opacity = show && label ? "1" : "0";
-      labelEl.textContent = label;
+      frame.style.opacity = show ? "1" : "0";
+      labelEl.style.opacity = show && (label || mode === "default") ? "1" : "0";
 
-      ring.dataset.mode = mode;
-      ring.dataset.pressed = pressed ? "true" : "false";
+      frame.dataset.mode = mode;
+      frame.dataset.pressed = pressed ? "true" : "false";
       dot.dataset.mode = mode;
       dot.dataset.pressed = pressed ? "true" : "false";
+      labelEl.dataset.mode = mode;
+
+      if (label) {
+        labelEl.textContent = label;
+      } else if (mode === "default") {
+        const cx = Math.max(0, Math.round(targetX));
+        const cy = Math.max(0, Math.round(targetY));
+        labelEl.textContent = `${String(cx).padStart(3, "0")}·${String(cy).padStart(3, "0")}`;
+      } else {
+        labelEl.textContent = "";
+      }
     };
 
-    const tick = () => {
-      const lerp = mode === "scrollbar" ? 0.34 : 0.18;
-      ringX += (targetX - ringX) * lerp;
-      ringY += (targetY - ringY) * lerp;
+    const tick = (now: number) => {
+      const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
+      lastTime = now;
 
-      dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-      labelEl.style.transform = `translate3d(${ringX}px, ${ringY + 34}px, 0) translate(-50%, -50%)`;
+      // Frame-rate independent exponential smoothing
+      const frameRate = mode === "scrollbar" ? 26 : 16;
+      const labelRate = 12;
+      const alpha = 1 - Math.exp(-frameRate * dt);
+      const labelAlpha = 1 - Math.exp(-labelRate * dt);
+
+      const dx = targetX - posX;
+      const dy = targetY - posY;
+      posX += dx * alpha;
+      posY += dy * alpha;
+
+      labelX += (targetX - labelX) * labelAlpha;
+      labelY += (targetY - labelY) * labelAlpha;
+
+      // Subtle velocity stretch only in default free-roam mode
+      const dist = Math.hypot(dx, dy);
+      let stretchTransform = "";
+      if (mode === "default" && !pressed && dist > 1.2) {
+        const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const stretch = Math.min(0.24, dist * 0.0045);
+        stretchTransform = ` rotate(${angle.toFixed(1)}deg) scaleX(${(1 + stretch).toFixed(3)}) scaleY(${(1 - stretch * 0.45).toFixed(3)}) rotate(${(-angle).toFixed(1)}deg)`;
+      }
+
+      dot.style.transform = `translate3d(${targetX.toFixed(2)}px, ${targetY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+      frame.style.transform = `translate3d(${posX.toFixed(2)}px, ${posY.toFixed(2)}px, 0) translate(-50%, -50%)${stretchTransform}`;
+
+      const tagOffsetY = mode === "interactive" ? 36 : mode === "scrollbar" ? 30 : 28;
+      const tagOffsetX = mode === "default" ? 28 : 0;
+      labelEl.style.transform = `translate3d(${(labelX + tagOffsetX).toFixed(2)}px, ${(labelY + tagOffsetY).toFixed(2)}px, 0) translate(-50%, -50%)`;
 
       const settled =
-        Math.abs(targetX - ringX) < 0.08 && Math.abs(targetY - ringY) < 0.08;
+        dist < 0.08 &&
+        Math.hypot(targetX - labelX, targetY - labelY) < 0.1;
       if (!settled && visible && enabled && !inDialog) {
         rafId = requestAnimationFrame(tick);
       } else {
+        // Snap cleanly to crisp symmetry once settled
+        frame.style.transform = `translate3d(${targetX.toFixed(2)}px, ${targetY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+        lastTime = 0;
         rafId = 0;
       }
     };
@@ -113,7 +166,19 @@ export default function CustomCursor() {
       }
     };
 
-    const updateModeFromPoint = (x: number, y: number, fallbackTarget?: EventTarget | null) => {
+    const firePing = (x: number, y: number) => {
+      ping.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      ping.classList.remove("ka-cursor-ping-active");
+      // Force reflow so rapid clicks restart ping cleanly
+      void ping.offsetWidth;
+      ping.classList.add("ka-cursor-ping-active");
+    };
+
+    const updateModeFromPoint = (
+      x: number,
+      y: number,
+      fallbackTarget?: EventTarget | null
+    ) => {
       const openDialog = Boolean(document.querySelector("dialog[open]"));
       if (openDialog !== inDialog) {
         inDialog = openDialog;
@@ -129,10 +194,8 @@ export default function CustomCursor() {
           ? fallbackTarget
           : document.elementFromPoint(x, y);
       const next = resolveTarget(rawEl);
-      if (next.mode !== mode || next.label !== label) {
-        mode = next.mode;
-        label = next.label;
-      }
+      mode = next.mode;
+      label = next.label;
       syncVisualState();
     };
 
@@ -140,8 +203,10 @@ export default function CustomCursor() {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       if (!visible) {
         visible = true;
-        ringX = e.clientX;
-        ringY = e.clientY;
+        posX = e.clientX;
+        posY = e.clientY;
+        labelX = e.clientX;
+        labelY = e.clientY;
       }
       targetX = e.clientX;
       targetY = e.clientY;
@@ -153,6 +218,9 @@ export default function CustomCursor() {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       pressed = true;
       updateModeFromPoint(e.clientX, e.clientY, e.target);
+      if (enabled && visible && !inDialog) {
+        firePing(e.clientX, e.clientY);
+      }
       wake();
     };
 
@@ -222,20 +290,37 @@ export default function CustomCursor() {
   if (reduced) return null;
 
   return (
-    <div aria-hidden="true" className="ka-cursor-layer pointer-events-none fixed inset-0 z-[9999] hidden">
-      {/* Spring-lerped drafting ring */}
-      <div ref={ringRef} data-mode="default" data-pressed="false" className="ka-cursor-ring">
-        <span className="ka-cursor-tick ka-cursor-tick-t" />
-        <span className="ka-cursor-tick ka-cursor-tick-r" />
-        <span className="ka-cursor-tick ka-cursor-tick-b" />
-        <span className="ka-cursor-tick ka-cursor-tick-l" />
+    <div
+      aria-hidden="true"
+      className="ka-cursor-layer pointer-events-none fixed inset-0 z-[9999] hidden"
+    >
+      {/* Click expansion ping */}
+      <div ref={pingRef} className="ka-cursor-ping" />
+
+      {/* Outer smooth HUD bracket reticle + rotating calibration ring */}
+      <div
+        ref={frameRef}
+        data-mode="default"
+        data-pressed="false"
+        className="ka-cursor-ring"
+      >
+        <span className="ka-cursor-orbit" />
+        <span className="ka-cursor-corner ka-corner-tl" />
+        <span className="ka-cursor-corner ka-corner-tr" />
+        <span className="ka-cursor-corner ka-corner-bl" />
+        <span className="ka-cursor-corner ka-corner-br" />
       </div>
 
-      {/* Instant center precision dot / I-beam */}
-      <div ref={dotRef} data-mode="default" data-pressed="false" className="ka-cursor-dot" />
+      {/* Instant center precision crosshair dot / I-beam */}
+      <div
+        ref={dotRef}
+        data-mode="default"
+        data-pressed="false"
+        className="ka-cursor-dot"
+      />
 
-      {/* Minimal context micro-label (DRAG / JUMP / OPEN ↗) */}
-      <span ref={labelRef} className="ka-cursor-label" />
+      {/* Micro telemetry coordinate / action label */}
+      <span ref={labelRef} data-mode="default" className="ka-cursor-label" />
     </div>
   );
 }

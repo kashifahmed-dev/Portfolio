@@ -155,6 +155,22 @@ export default function CommandPalette({
           window.open(SITE_LINKS.github, "_blank", "noopener,noreferrer");
         },
       },
+      ...(SITE_LINKS.resumeUrl
+        ? [
+            {
+              id: "act-resume",
+              group: "ACTIONS" as const,
+              label: "Open Resume (Google Drive)",
+              meta: "PDF",
+              keywords: "resume cv pdf drive download hire internship",
+              icon: "external" as const,
+              run: () => {
+                onClose();
+                window.open(SITE_LINKS.resumeUrl, "_blank", "noopener,noreferrer");
+              },
+            },
+          ]
+        : []),
       {
         id: "act-email",
         group: "ACTIONS",

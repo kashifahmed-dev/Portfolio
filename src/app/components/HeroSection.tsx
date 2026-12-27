@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, FileText } from "lucide-react";
+import { SITE_LINKS } from "@/data/portfolio";
 import GravityLetters from "@/components/GravityLetters";
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
@@ -352,14 +353,43 @@ export default function HeroSection() {
 
               <Magnet padding={48} magnetStrength={3} maxOffset={8}>
                 <a
-                  href="https://github.com/kashifahmed-dev"
+                  href={SITE_LINKS.github}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-cursor="GITHUB ↗"
                   className="relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-6 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
                 >
                   <BorderBeam duration={5.2} delay={1} />
                   <span className="relative z-10">GITHUB</span>
                 </a>
+              </Magnet>
+
+              <Magnet padding={48} magnetStrength={3} maxOffset={8}>
+                {SITE_LINKS.resumeUrl ? (
+                  <a
+                    href={SITE_LINKS.resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cursor="RESUME ↗"
+                    className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-5 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                  >
+                    <BorderBeam duration={6} delay={2} />
+                    <FileText className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="relative z-10">RESUME</span>
+                    <ArrowUpRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <a
+                    href="#contact"
+                    data-cursor="REQUEST"
+                    title="Set NEXT_PUBLIC_RESUME_URL in Vercel or .env.local to link your Google Drive resume"
+                    aria-label="Resume — link pending configuration, jump to contact section"
+                    className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] border border-dashed border-[var(--rule-strong)] bg-[var(--surface)]/75 px-5 font-mono text-[11px] tracking-[0.14em] text-[var(--muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                  >
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>RESUME</span>
+                  </a>
+                )}
               </Magnet>
             </div>
           </div>

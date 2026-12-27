@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { Command, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowUpRight, Command, FileText, Menu, Moon, Sun, X } from "lucide-react";
+import { SITE_LINKS } from "@/data/portfolio";
 import BorderBeam from "@/components/tech/BorderBeam";
 import Magnet from "@/components/Magnet";
 import { useMonochromeTheme } from "./PortfolioShell";
@@ -163,11 +164,12 @@ export default function Navbar() {
             </span>
             <div className="flex min-w-0 flex-col leading-tight">
               <span
-                className={`truncate whitespace-nowrap font-mono font-medium tracking-[0.12em] text-[var(--ink)] transition-all duration-300 ${
+                className={`whitespace-nowrap font-mono font-medium tracking-[0.12em] text-[var(--ink)] transition-all duration-300 ${
                   scrolled ? "text-[10.5px]" : "text-[11px]"
                 }`}
               >
-                KASHIF AHMEAD <span className="hidden sm:inline">{"//"}</span>
+                KASHIF
+                <span className="hidden sm:inline">{" AHMEAD //"}</span>
               </span>
               <span
                 className={`hidden overflow-hidden whitespace-nowrap font-mono text-[10px] tracking-[0.14em] text-[var(--muted)] transition-all duration-300 sm:block ${
@@ -247,21 +249,23 @@ export default function Navbar() {
               )}
             </button>
 
-            <Magnet padding={36} magnetStrength={4} maxOffset={6} wrapperClassName="hidden sm:inline-block">
-              <a
-                href="mailto:kashifahmead8755@gmail.com?subject=Engineering%20Opportunity"
-                className={`group relative inline-flex items-center justify-center overflow-hidden border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 font-mono text-[10.5px] tracking-[0.12em] text-[var(--ink)] transition-all duration-300 hover:border-[var(--ink)] hover:text-[var(--bg)] ${
-                  scrolled ? "h-9 rounded-full" : "h-10 rounded-[3px]"
-                }`}
-              >
-                <BorderBeam duration={7} delay={1.5} />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-[1px] z-[1] rounded-[inherit] bg-[var(--ink)] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                />
-                <span className="relative z-10 whitespace-nowrap">GET IN TOUCH</span>
-              </a>
-            </Magnet>
+            <div className="hidden sm:inline-block">
+              <Magnet padding={36} magnetStrength={4} maxOffset={6}>
+                <a
+                  href={`mailto:${SITE_LINKS.email}?subject=Engineering%20Opportunity`}
+                  className={`group relative inline-flex items-center justify-center overflow-hidden border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 font-mono text-[10.5px] tracking-[0.12em] text-[var(--ink)] transition-all duration-300 hover:border-[var(--ink)] hover:text-[var(--bg)] ${
+                    scrolled ? "h-9 rounded-full" : "h-10 rounded-[3px]"
+                  }`}
+                >
+                  <BorderBeam duration={7} delay={1.5} />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-[1px] z-[1] rounded-[inherit] bg-[var(--ink)] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                  />
+                  <span className="relative z-10 whitespace-nowrap">GET IN TOUCH</span>
+                </a>
+              </Magnet>
+            </div>
 
             <button
               type="button"
@@ -303,19 +307,41 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {SITE_LINKS.resumeUrl ? (
+              <a
+                href={SITE_LINKS.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[var(--rule-strong)] bg-[var(--surface)] font-mono text-[11px] tracking-[0.12em] text-[var(--ink)]"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>RESUME</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <Link
+                href="/#contact"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 inline-flex h-10 items-center justify-center gap-2 rounded-full border border-dashed border-[var(--rule-strong)] font-mono text-[11px] tracking-[0.12em] text-[var(--muted)]"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>RESUME</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => {
                 setMobileOpen(false);
                 openCommandPalette();
               }}
-              className="mt-2 inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--rule)] font-mono text-[11px] tracking-[0.12em] text-[var(--muted)]"
+              className="mt-1 inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--rule)] font-mono text-[11px] tracking-[0.12em] text-[var(--muted)]"
             >
               <Command className="h-3.5 w-3.5" />
               <span>COMMAND PALETTE</span>
             </button>
             <a
-              href="mailto:kashifahmead8755@gmail.com?subject=Engineering%20Opportunity"
+              href={`mailto:${SITE_LINKS.email}?subject=Engineering%20Opportunity`}
               className="mt-1 inline-flex h-10 items-center justify-center rounded-full bg-[var(--pill-bg)] font-mono text-[11px] font-medium tracking-[0.12em] text-[var(--pill-ink)]"
             >
               GET IN TOUCH

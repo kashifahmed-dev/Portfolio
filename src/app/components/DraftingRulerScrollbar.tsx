@@ -93,7 +93,7 @@ export default function DraftingRulerScrollbar() {
     const clamped = Math.min(1, Math.max(0, nextProgress));
     const pct = Math.round(clamped * 100);
     if (thumbRef.current) {
-      thumbRef.current.style.top = `calc(16px + ${clamped} * (100% - 32px))`;
+      thumbRef.current.style.top = `calc(24px + ${clamped} * (100% - 48px))`;
     }
     if (percentTextRef.current) {
       percentTextRef.current.textContent = String(pct).padStart(3, "0") + "%";
@@ -262,7 +262,7 @@ export default function DraftingRulerScrollbar() {
       const rect = track.getBoundingClientRect();
       if (rect.height <= 0) return;
 
-      const pad = 16;
+      const pad = 24;
       const usableHeight = Math.max(1, rect.height - pad * 2);
       const ratio = Math.min(
         1,
@@ -388,7 +388,6 @@ export default function DraftingRulerScrollbar() {
 
   const percent = Math.round(progress * 100);
   const formatted = String(percent).padStart(3, "0") + "%";
-  const thumbTopStyle = `calc(16px + ${progress} * (100% - 32px))`;
 
   const passedSections = sections.slice(0, activeIndex);
   const upcomingSections = sections.slice(activeIndex + 1);
@@ -502,15 +501,21 @@ export default function DraftingRulerScrollbar() {
             isDragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
-          <div className="pointer-events-none absolute inset-y-4 right-0 flex w-[18px] flex-col justify-between">
+          <div className="pointer-events-none absolute inset-y-6 right-0 flex w-[18px] flex-col justify-between">
             {TICKS.map((tick) => {
               const isMajor = tick % 10 === 0;
               const isMid = tick % 5 === 0 && !isMajor;
+              const tickPct = (tick / 40) * 100;
+              const nearThumb = Math.abs(percent - tickPct) < 6;
               return (
                 <div key={tick} className="relative flex items-center justify-end">
                   {isMajor && (
-                    <span className="mr-1.5 hidden font-mono text-[9px] tabular-nums text-[var(--subtle)] lg:inline">
-                      {tick === 40 ? "100" : Math.round((tick / 40) * 100)}
+                    <span
+                      className={`mr-1.5 hidden font-mono text-[8.5px] tabular-nums text-[var(--subtle)] transition-opacity duration-150 lg:inline ${
+                        nearThumb ? "opacity-0" : "opacity-100"
+                      }`}
+                    >
+                      {tick === 40 ? "100" : Math.round(tickPct)}
                     </span>
                   )}
                   <span
@@ -532,7 +537,7 @@ export default function DraftingRulerScrollbar() {
             return (
               <div
                 key={sec.id}
-                style={{ top: `calc(16px + ${sec.ratio} * (100% - 32px))` }}
+                style={{ top: `calc(24px + ${sec.ratio} * (100% - 48px))` }}
                 className="pointer-events-none absolute left-1.5 right-0 -translate-y-1/2"
               >
                 <span
@@ -548,13 +553,13 @@ export default function DraftingRulerScrollbar() {
 
           <div
             ref={thumbRef}
-            style={{ top: thumbTopStyle }}
+            style={{ top: `calc(24px + ${progress} * (100% - 48px))` }}
             className="pointer-events-none absolute left-0 right-0 z-10 -translate-y-1/2 will-change-[top]"
           >
-            <div className="flex items-center justify-end gap-1 pr-0.5 lg:gap-1.5 lg:pr-1">
+            <div className="flex items-center justify-end gap-1 pr-0.5 lg:gap-1 lg:pr-1">
               <span
                 ref={percentTextRef}
-                className={`hidden border border-[var(--rule-strong)] bg-[var(--bg)] px-1 py-0.5 font-mono text-[9px] font-medium tabular-nums shadow-sm transition-colors lg:inline ${
+                className={`hidden border border-[var(--rule-strong)] bg-[var(--bg)] px-1 py-0.5 font-mono text-[8.5px] font-medium tabular-nums shadow-sm transition-colors lg:inline ${
                   isDragging || isHovering
                     ? "text-[var(--ink)]"
                     : "text-[var(--ink)]/90"

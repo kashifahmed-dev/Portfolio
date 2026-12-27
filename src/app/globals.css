@@ -431,7 +431,7 @@ dialog.ka-dialog[open]::backdrop {
   border-top: 1px solid var(--rule);
 }
 
-/* Monochrome Precision Instrument Custom Cursor (fine pointers only) */
+/* Monochrome Precision HUD Custom Cursor (fine pointers only) */
 @media (pointer: fine) and (hover: hover) {
   html.ka-custom-cursor .ka-cursor-layer {
     display: block;
@@ -456,7 +456,8 @@ dialog.ka-dialog[open]::backdrop {
 
   .ka-cursor-ring,
   .ka-cursor-dot,
-  .ka-cursor-label {
+  .ka-cursor-label,
+  .ka-cursor-ping {
     position: fixed;
     left: 0;
     top: 0;
@@ -465,101 +466,158 @@ dialog.ka-dialog[open]::backdrop {
     will-change: transform, opacity;
   }
 
-  .ka-cursor-ring {
-    width: 28px;
-    height: 28px;
+  /* Click expansion ping */
+  @keyframes kaCursorPing {
+    0% {
+      opacity: 0.78;
+      width: 14px;
+      height: 14px;
+    }
+    100% {
+      opacity: 0;
+      width: 60px;
+      height: 60px;
+    }
+  }
+
+  .ka-cursor-ping {
     border-radius: 9999px;
-    border: 1.5px solid #ffffff;
+    border: 1px solid #ffffff;
+  }
+
+  .ka-cursor-ping.ka-cursor-ping-active {
+    animation: kaCursorPing 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* Outer HUD corner bracket reticle */
+  .ka-cursor-ring {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 0 solid transparent;
     transition:
-      width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      height 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms ease,
-      background-color 180ms ease,
+      width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 200ms ease,
       opacity 180ms ease;
   }
 
   .ka-cursor-ring[data-mode="interactive"] {
     width: 46px;
     height: 46px;
-    border-color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.08);
   }
 
   .ka-cursor-ring[data-mode="scrollbar"] {
-    width: 14px;
-    height: 30px;
+    width: 18px;
+    height: 34px;
     border-radius: 3px;
-    border-color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.14);
   }
 
   .ka-cursor-ring[data-mode="text"] {
     width: 10px;
     height: 24px;
     border-radius: 2px;
-    border-color: rgba(255, 255, 255, 0.65);
   }
 
   .ka-cursor-ring[data-pressed="true"] {
     width: 22px;
     height: 22px;
-    background-color: rgba(244, 243, 239, 0.2);
+    background-color: rgba(255, 255, 255, 0.18);
   }
 
   .ka-cursor-ring[data-mode="scrollbar"][data-pressed="true"] {
-    width: 12px;
-    height: 22px;
+    width: 14px;
+    height: 24px;
   }
 
-  .ka-cursor-tick {
+  /* Subtle dashed rotating calibration orbit */
+  @keyframes kaCursorOrbitSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .ka-cursor-orbit {
     position: absolute;
-    background-color: rgba(244, 243, 239, 0.85);
+    inset: -3px;
+    border-radius: 9999px;
+    border: 1px dashed rgba(255, 255, 255, 0.55);
     opacity: 0;
-    transition: opacity 160ms ease;
+    transition: opacity 200ms ease;
+    animation: kaCursorOrbitSpin 9s linear infinite;
   }
 
-  .ka-cursor-ring[data-mode="interactive"] .ka-cursor-tick {
+  .ka-cursor-ring[data-mode="interactive"] .ka-cursor-orbit {
     opacity: 1;
   }
 
-  .ka-cursor-tick-t {
-    left: 50%;
-    top: -3px;
-    width: 1px;
-    height: 5px;
-    transform: translateX(-50%);
+  /* Four precision HUD corner brackets */
+  .ka-cursor-corner {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-color: #ffffff;
+    border-style: solid;
+    border-width: 0;
+    transition:
+      width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
   }
 
-  .ka-cursor-tick-b {
-    left: 50%;
-    bottom: -3px;
-    width: 1px;
-    height: 5px;
-    transform: translateX(-50%);
+  .ka-corner-tl {
+    top: 0;
+    left: 0;
+    border-top-width: 1.5px;
+    border-left-width: 1.5px;
   }
 
-  .ka-cursor-tick-l {
-    top: 50%;
-    left: -3px;
-    width: 5px;
-    height: 1px;
-    transform: translateY(-50%);
+  .ka-corner-tr {
+    top: 0;
+    right: 0;
+    border-top-width: 1.5px;
+    border-right-width: 1.5px;
   }
 
-  .ka-cursor-tick-r {
-    top: 50%;
-    right: -3px;
-    width: 5px;
-    height: 1px;
-    transform: translateY(-50%);
+  .ka-corner-bl {
+    bottom: 0;
+    left: 0;
+    border-bottom-width: 1.5px;
+    border-left-width: 1.5px;
   }
 
+  .ka-corner-br {
+    bottom: 0;
+    right: 0;
+    border-bottom-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  .ka-cursor-ring[data-mode="interactive"] .ka-cursor-corner {
+    width: 9px;
+    height: 9px;
+  }
+
+  .ka-cursor-ring[data-mode="text"] .ka-cursor-corner {
+    opacity: 0.35;
+    width: 4px;
+    height: 4px;
+  }
+
+  /* Instant center crosshair dot / I-beam */
   .ka-cursor-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 9999px;
-    background-color: #f4f3ef;
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background-color: #ffffff;
+    transform-origin: center;
     transition:
       width 160ms cubic-bezier(0.22, 1, 0.36, 1),
       height 160ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -570,10 +628,11 @@ dialog.ka-dialog[open]::backdrop {
   .ka-cursor-dot[data-mode="interactive"] {
     width: 6px;
     height: 6px;
+    border-radius: 9999px;
   }
 
   .ka-cursor-dot[data-mode="scrollbar"] {
-    width: 8px;
+    width: 10px;
     height: 2px;
     border-radius: 1px;
   }
@@ -585,18 +644,27 @@ dialog.ka-dialog[open]::backdrop {
   }
 
   .ka-cursor-dot[data-pressed="true"] {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
   }
 
+  /* Micro telemetry coordinate / action tag */
   .ka-cursor-label {
-    color: #f4f3ef;
+    color: #ffffff;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 500;
     letter-spacing: 0.14em;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
     transition: opacity 150ms ease;
+  }
+
+  .ka-cursor-label[data-mode="default"] {
+    font-size: 7.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.72;
   }
 }
 

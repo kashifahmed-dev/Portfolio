@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight, Check, Command, Copy, Mail } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Check, Command, Copy, FileText, Mail } from "lucide-react";
 import { SITE_LINKS } from "@/data/portfolio";
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
@@ -138,6 +138,20 @@ export default function ContactSection() {
                 <span>GitHub Profile</span>
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </a>
+
+              {SITE_LINKS.resumeUrl && (
+                <a
+                  href={SITE_LINKS.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="RESUME ↗"
+                  className="group inline-flex min-h-[40px] items-center gap-2 font-mono text-[11.5px] tracking-[0.06em] text-[var(--ink)] transition-opacity hover:opacity-80"
+                >
+                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Resume (PDF)</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </a>
+              )}
             </div>
           </div>
 

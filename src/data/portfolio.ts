@@ -43,6 +43,7 @@ export const SITE_LINKS = {
   github: "https://github.com/kashifahmed-dev",
   nexusRepo: "https://github.com/kashifahmed-dev/nexus",
   portfolioRepo: "https://github.com/kashifahmed-dev/Portfolio",
+  resumeUrl: (process.env.NEXT_PUBLIC_RESUME_URL ?? "").trim(),
 } as const;
 
 export const HERO_STATS = [
