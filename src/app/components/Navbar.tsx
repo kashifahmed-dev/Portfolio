@@ -30,15 +30,12 @@ export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [activeSection, setActiveSection] = useState<NavItem["sectionId"]>("home");
 
   useEffect(() => {
     const onScroll = () => {
       const sy = window.scrollY;
       setScrolled(sy > 24);
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(1, Math.max(0, sy / max)) : 0);
       if (pathname !== "/") return;
 
       const probe = sy + window.innerHeight * 0.35;
@@ -87,13 +84,6 @@ export default function Navbar() {
       >
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full origin-left bg-[var(--ink)]/55 transition-opacity duration-300 ${
-            scrolled ? "opacity-0" : "opacity-100"
-          }`}
-          style={{ transform: `scaleX(${progress})` }}
-        />
-        <span
-          aria-hidden="true"
           className={`pointer-events-none absolute -bottom-[7px] left-[10px] font-mono text-[11px] leading-none text-[var(--subtle)] transition-opacity duration-300 ${
             scrolled ? "opacity-0" : "opacity-100"
           }`}
@@ -108,17 +98,6 @@ export default function Navbar() {
         >
           +
         </span>
-        {scrolled && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-7 bottom-0 h-[1.5px] overflow-hidden rounded-full bg-[var(--rule)]/40"
-          >
-            <span
-              className="block h-full w-full origin-left bg-[var(--ink)]/65 transition-transform duration-150"
-              style={{ transform: `scaleX(${progress})` }}
-            />
-          </span>
-        )}
 
         <div
           className={`grid h-full w-full grid-cols-[minmax(0,1fr)_auto] items-stretch ${ease} ${
@@ -141,7 +120,7 @@ export default function Navbar() {
                 scrolled ? "h-9 w-11 rounded-full" : "h-9 w-11 rounded-[4px] sm:h-11 sm:w-14"
               }`}
             >
-              <BorderBeam duration={5.5} />
+              {!scrolled && <BorderBeam duration={5.5} />}
               <svg
                 width="34"
                 height="24"
@@ -257,7 +236,7 @@ export default function Navbar() {
                     scrolled ? "h-9 rounded-full" : "h-10 rounded-[3px]"
                   }`}
                 >
-                  <BorderBeam duration={7} delay={1.5} />
+                  {!scrolled && <BorderBeam duration={7} delay={1.5} />}
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-[1px] z-[1] rounded-[inherit] bg-[var(--ink)] opacity-0 transition-opacity duration-200 group-hover:opacity-100"

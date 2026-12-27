@@ -1,10 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { ABOUT_METADATA, CAPABILITY_MATRIX, ENGINEERING_PRINCIPLES } from "@/data/portfolio";
-import BorderBeam from "@/components/tech/BorderBeam";
+import { ABOUT_METADATA, ENGINEERING_PRINCIPLES } from "@/data/portfolio";
 import DecryptedText from "@/components/tech/DecryptedText";
-import DotGrid from "@/components/DotGrid";
 import GlareHover from "@/components/GlareHover";
 import ShinyText from "@/components/ShinyText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
@@ -18,42 +16,14 @@ export default function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-title"
-      className="relative w-full scroll-mt-[72px] overflow-hidden border-t border-[var(--rule)] bg-[var(--bg)] px-4 py-16 sm:px-8 lg:px-10 lg:py-24"
+      className="relative w-full scroll-mt-[72px] overflow-hidden border-t border-[var(--rule)] bg-[var(--surface)]/35 px-4 py-16 sm:px-8 lg:px-10 lg:py-24"
     >
-      {/* Subtle monochrome WebGL2 DotGrid */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-50">
-        <DotGrid
-          dotSize={2.1}
-          gap={34}
-          shape="circle"
-          baseColor={theme === "dark" ? "#26262c" : "#d5d3cc"}
-          activeColor={theme === "dark" ? "#f4f3ef" : "#0a0a0a"}
-          proximity={130}
-          strength={0.5}
-          glow={0.28}
-          fade={0.35}
-          opacity={0.62}
-          clickShock={false}
-        />
-      </div>
-
-      {/* Outer drafting frame */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-3 z-0 border border-[var(--rule)] sm:inset-5"
-      >
-        <span className="absolute -left-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -right-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -left-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -right-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-      </div>
 
       <div className="relative z-10 mx-auto max-w-[1280px] space-y-12 px-2 sm:px-4">
         {/* Section header */}
         <div className="flex flex-col gap-4 border-b border-[var(--rule)] pb-7 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-3">
             <div className="relative inline-flex items-center gap-2.5 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1 font-mono text-[10px] tracking-[0.16em] text-[var(--ink)]">
-              <BorderBeam duration={10} />
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">[</span>
               <DecryptedText text="05 // ABOUT & CAPABILITIES" className="relative z-10" />
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">]</span>
@@ -170,64 +140,7 @@ export default function AboutSection() {
           </div>
         </div>
 
-        {/* Hairline Capability Matrix Table */}
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.16em] text-[var(--subtle)]">
-            <span>[ CAPABILITY MATRIX ]</span>
-            <span className="hidden sm:inline">EVIDENCE-BACKED</span>
-          </div>
 
-          <div className="overflow-x-auto rounded-[5px] border border-[var(--rule-strong)] bg-[var(--surface)]/55">
-            <table className="w-full min-w-[640px] border-collapse text-left">
-              <caption className="sr-only">
-                Engineering capability matrix mapping domains to shipped technologies and repository evidence.
-              </caption>
-              <thead>
-                <tr className="border-b border-[var(--rule-strong)] bg-[var(--surface)] font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--subtle)]">
-                  <th scope="col" className="px-5 py-3.5 font-medium">
-                    Domain
-                  </th>
-                  <th scope="col" className="px-5 py-3.5 font-medium">
-                    Technologies
-                  </th>
-                  <th scope="col" className="px-5 py-3.5 font-medium">
-                    Verified Evidence
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--rule)] text-[13.5px]">
-                {CAPABILITY_MATRIX.map((row) => (
-                  <tr
-                    key={row.area}
-                    className="transition-colors duration-200 hover:bg-[var(--surface)]"
-                  >
-                    <th
-                      scope="row"
-                      className="px-5 py-4 align-top font-medium text-[var(--ink)]"
-                    >
-                      {row.area}
-                    </th>
-                    <td className="px-5 py-4 align-top">
-                      <div className="flex flex-wrap gap-1.5">
-                        {row.technologies.map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-[2px] border border-[var(--rule)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 align-top text-[13px] leading-[1.55] text-[var(--muted)]">
-                      {row.evidence}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
       </div>
     </section>
   );

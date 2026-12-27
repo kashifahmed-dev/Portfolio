@@ -20,7 +20,6 @@ import {
   type PinnedProject,
   type ProjectCategory,
 } from "@/data/projects";
-import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
 import DotGrid from "@/components/DotGrid";
@@ -511,23 +510,13 @@ export default function ProjectsClient({ standalone = false }: { standalone?: bo
         />
       </div>
 
-      {/* Outer drafting frame */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-3 z-0 border border-[var(--rule)] sm:inset-5"
-      >
-        <span className="absolute -left-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -right-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -left-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -right-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-      </div>
+
 
       <div className="relative z-10 mx-auto max-w-[1280px] space-y-8 px-2 py-4 sm:px-4">
         {/* Header telemetry & title */}
         <div className="flex flex-col gap-6 border-b border-[var(--rule)] pb-7 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <div className="relative inline-flex items-center gap-2.5 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1 font-mono text-[10px] tracking-[0.16em] text-[var(--ink)]">
-              <BorderBeam duration={8.5} />
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
               <DecryptedText
                 text="02 // PINNED GITHUB REPOSITORIES — 04 VERIFIED BUILDS"

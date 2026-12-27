@@ -73,6 +73,9 @@ export default function DraftingRulerScrollbar() {
   const [progress, setProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const [isIndexHovering, setIsIndexHovering] = useState(false);
+  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sections, setSections] = useState<PageSection[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollDir, setScrollDir] = useState<"down" | "up">("down");
@@ -179,6 +182,11 @@ export default function DraftingRulerScrollbar() {
           lastDirRef.current = nextDir;
           setScrollDir(nextDir);
         }
+        setIsScrolling(true);
+        if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+        scrollIdleTimerRef.current = setTimeout(() => {
+          setIsScrolling(false);
+        }, 1400);
       }
 
       // Update thumb DOM immediately at 60/120fps without waiting on React reconciliation
@@ -245,6 +253,7 @@ export default function DraftingRulerScrollbar() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
       ro.disconnect();
       mo.disconnect();
       unsubLenis();
@@ -392,12 +401,17 @@ export default function DraftingRulerScrollbar() {
   const passedSections = sections.slice(0, activeIndex);
   const upcomingSections = sections.slice(activeIndex + 1);
   const bannerVisible = Boolean(bannerState?.visible);
+  const indexVisible = isScrolling || isDragging || isHovering || isIndexHovering;
 
   return (
     <>
       <div
         aria-label="Page sections"
-        className="pointer-events-none fixed bottom-5 right-[64px] top-[76px] z-30 hidden select-none flex-col items-end justify-between lg:flex"
+        onMouseEnter={() => setIsIndexHovering(true)}
+        onMouseLeave={() => setIsIndexHovering(false)}
+        className={`pointer-events-none fixed bottom-5 right-[64px] top-[76px] z-30 hidden select-none flex-col items-end justify-between transition-opacity duration-300 lg:flex ${
+          indexVisible ? "opacity-100" : "opacity-0"
+        }`}
       >
         <div className="flex flex-col items-end gap-1.5">
           {passedSections.length > 0 && (
@@ -408,7 +422,7 @@ export default function DraftingRulerScrollbar() {
                   type="button"
                   data-cursor="JUMP"
                   onClick={() => jumpToSection(sec.id)}
-                  className="pointer-events-auto cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--muted)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]"
+                  className={`${indexVisible ? "pointer-events-auto" : "pointer-events-none"} cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--muted)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]`}
                 >
                   {sec.label}
                 </button>
@@ -466,7 +480,7 @@ export default function DraftingRulerScrollbar() {
                 type="button"
                 data-cursor="JUMP"
                 onClick={() => jumpToSection(sec.id)}
-                className="pointer-events-auto cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--subtle)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]"
+                className={`${indexVisible ? "pointer-events-auto" : "pointer-events-none"} cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--subtle)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]`}
               >
                 {sec.label}
               </button>
@@ -477,7 +491,7 @@ export default function DraftingRulerScrollbar() {
 
       <aside
         onWheel={handleWheel}
-        className="fixed bottom-0 right-0 top-[72px] z-40 flex w-[28px] select-none flex-col border-l border-[var(--rule)] bg-[var(--bg)]/90 backdrop-blur-sm lg:w-[56px] lg:bg-[var(--bg)]"
+        className="fixed bottom-0 right-0 top-[72px] z-40 hidden w-[56px] select-none flex-col border-l border-[var(--rule)] bg-[var(--bg)] lg:flex"
       >
         <div
           ref={trackRef}

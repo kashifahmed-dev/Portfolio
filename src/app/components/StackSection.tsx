@@ -32,10 +32,9 @@ import {
   type StackLayerId,
   type StackSkill,
 } from "@/data/stack";
-import BorderBeam from "@/components/tech/BorderBeam";
+import { CAPABILITY_MATRIX } from "@/data/portfolio";
 import DecryptedText from "@/components/tech/DecryptedText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
-import DotGrid from "@/components/DotGrid";
 import ShinyText from "@/components/ShinyText";
 import { AnimeStaggerGrid } from "./ScrollReveal";
 import { useMonochromeTheme } from "./PortfolioShell";
@@ -254,6 +253,7 @@ function RuntimeTopology({
 
 export default function StackSection() {
   const [activeFilter, setActiveFilter] = useState<StackLayerId>("ALL");
+  const [viewMode, setViewMode] = useState<"topology" | "matrix">("topology");
   const [activeSkill, setActiveSkill] = useState<string | null>(null);
   const [orbitPaused, setOrbitPaused] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
@@ -262,42 +262,14 @@ export default function StackSection() {
   return (
     <section
       id="stack"
-      className="relative w-full scroll-mt-[72px] overflow-hidden border-t border-[var(--rule)] px-4 py-14 sm:px-8 lg:px-10"
+      className="relative w-full scroll-mt-[72px] overflow-hidden border-t border-[var(--rule)] bg-[var(--surface)]/35 px-4 py-16 sm:px-8 lg:px-10 lg:py-20"
     >
-      {/* React Bits interactive WebGL2 DotGrid background */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-70">
-        <DotGrid
-          dotSize={2.6}
-          gap={30}
-          shape="circle"
-          baseColor={theme === "dark" ? "#2d2d33" : "#d0cec7"}
-          activeColor={theme === "dark" ? "#f4f3ef" : "#0a0a0a"}
-          proximity={160}
-          strength={0.65}
-          glow={0.4}
-          fade={0.35}
-          opacity={0.68}
-          clickShock={false}
-        />
-      </div>
-
-      {/* Outer drafting frame */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-3 z-0 border border-[var(--rule)] sm:inset-5"
-      >
-        <span className="absolute -left-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -right-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -left-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -right-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-      </div>
 
       <div className="relative z-10 mx-auto max-w-[1280px] space-y-8 px-2 py-2 sm:px-4">
         {/* Header & interactive filter tabs */}
         <div className="flex flex-col gap-6 border-b border-[var(--rule)] pb-7 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <div className="relative inline-flex items-center gap-2.5 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1 font-mono text-[10px] tracking-[0.16em] text-[var(--ink)]">
-              <BorderBeam duration={9} />
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">[</span>
               <DecryptedText text="03 // STACK MATRIX" className="relative z-10" />
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">]</span>
@@ -319,49 +291,117 @@ export default function StackSection() {
             </p>
           </div>
 
-          {/* Filter tabs with Framer Motion layoutId pill */}
-          <div
-            role="tablist"
-            aria-label="Filter stack layers"
-            className="inline-flex flex-wrap items-center gap-1 rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)] p-1"
-          >
-            {STACK_FILTERS.map((filter) => {
-              const active = activeFilter === filter;
-              return (
-                <button
-                  key={filter}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveFilter(filter)}
-                  className={`relative cursor-pointer rounded-[3px] px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] transition-colors ${
-                    active
-                      ? "font-medium text-[var(--pill-ink)]"
-                      : "text-[var(--muted)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="stack-filter-pill"
-                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                      className="absolute inset-0 rounded-[3px] bg-[var(--pill-bg)]"
-                    />
-                  )}
-                  <span className="relative z-10">{filter}</span>
-                </button>
-              );
-            })}
+          {/* Controls: View Toggle + Layer Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="group"
+              aria-label="Stack view mode"
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--rule-strong)] bg-[var(--bg)] p-1"
+            >
+              {(["topology", "matrix"] as const).map((mode) => {
+                const active = viewMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    className={`cursor-pointer rounded-[3px] px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                      active
+                        ? "bg-[var(--pill-bg)] font-medium text-[var(--pill-ink)]"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {mode === "topology" ? "BENTO" : "MATRIX"}
+                  </button>
+                );
+              })}
+            </div>
+
+            {viewMode === "topology" && (
+              <div
+                role="tablist"
+                aria-label="Filter stack layers"
+                className="inline-flex flex-wrap items-center gap-1 rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)] p-1"
+              >
+                {STACK_FILTERS.map((filter) => {
+                  const active = activeFilter === filter;
+                  return (
+                    <button
+                      key={filter}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActiveFilter(filter)}
+                      className={`relative cursor-pointer rounded-[3px] px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] transition-colors ${
+                        active
+                          ? "font-medium text-[var(--pill-ink)]"
+                          : "text-[var(--muted)] hover:text-[var(--ink)]"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="stack-filter-pill"
+                          transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                          className="absolute inset-0 rounded-[3px] bg-[var(--pill-bg)]"
+                        />
+                      )}
+                      <span className="relative z-10">{filter}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Asymmetric 3-column Bento Grid with Anime.js stagger reveal */}
+        {viewMode === "matrix" ? (
+          <div className="overflow-x-auto rounded-[5px] border border-[var(--rule-strong)] bg-[var(--bg)]/85">
+            <table className="w-full min-w-[640px] border-collapse text-left">
+              <caption className="sr-only">
+                Engineering capability matrix mapping domains to shipped technologies and repository evidence.
+              </caption>
+              <thead>
+                <tr className="border-b border-[var(--rule-strong)] bg-[var(--surface)] font-mono text-[10.5px] uppercase tracking-[0.14em] text-[var(--subtle)]">
+                  <th scope="col" className="px-5 py-3.5 font-medium">Domain</th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">Technologies</th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">Verified Evidence</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--rule)] text-[13.5px]">
+                {CAPABILITY_MATRIX.map((row) => (
+                  <tr key={row.area} className="transition-colors duration-200 hover:bg-[var(--surface)]/70">
+                    <th scope="row" className="px-5 py-4 align-top font-medium text-[var(--ink)]">
+                      {row.area}
+                    </th>
+                    <td className="px-5 py-4 align-top">
+                      <div className="flex flex-wrap gap-1.5">
+                        {row.technologies.map((tech) => (
+                          <span
+                            key={tech}
+                            className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--ink)]"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 align-top text-[13px] leading-[1.55] text-[var(--muted)]">
+                      {row.evidence}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+        /* Balanced 12-column Bento Grid (5 cols topology + 7 cols 2x2 skill cards) */
         <AnimeStaggerGrid
           staggerMs={80}
           y={20}
-          className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-2"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
         >
-          {/* Left Anchor Cell: Live Runtime Topology (spans 2 rows) */}
-          <div data-anime-item className="lg:row-span-2">
+          {/* Left Anchor Cell: Live Runtime Topology */}
+          <div data-anime-item className="lg:col-span-5">
             <SpotlightCard
               withBeam
               beamDuration={12}
@@ -393,6 +433,7 @@ export default function StackSection() {
           </div>
 
           {/* 4 Balanced Layer Cards in 2x2 grid */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
           {STACK_CATEGORIES.map((category) => {
             const isDimmed =
               activeFilter !== "ALL" && activeFilter !== category.id;
@@ -458,7 +499,9 @@ export default function StackSection() {
               </div>
             );
           })}
+          </div>
         </AnimeStaggerGrid>
+        )}
 
         {/* Bottom looping SHIPPED IN marquee ticker with accessible Pause/Play */}
         <div className="flex items-center gap-4 overflow-hidden rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)]/80 px-4 py-3">

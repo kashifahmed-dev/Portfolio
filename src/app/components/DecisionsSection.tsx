@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { animate, stagger } from "animejs";
 import { CheckCircle2, Lock, ShieldAlert, ShieldCheck, TerminalSquare } from "lucide-react";
 import { ENGINEERING_DECISIONS } from "@/data/portfolio";
-import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import ShinyText from "@/components/ShinyText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
@@ -168,23 +167,13 @@ export default function DecisionsSection() {
       id="decisions"
       className="relative w-full scroll-mt-[72px] overflow-hidden border-t border-[var(--rule)] bg-[var(--bg)] px-4 py-16 sm:px-8 lg:px-10 lg:py-20"
     >
-      {/* Outer drafting frame */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-3 z-0 border border-[var(--rule)] sm:inset-5"
-      >
-        <span className="absolute -left-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -right-[5px] -top-[8px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -left-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-        <span className="absolute -bottom-[8px] -right-[5px] font-mono text-[12px] text-[var(--subtle)]">+</span>
-      </div>
+
 
       <div className="relative z-10 mx-auto max-w-[1280px] space-y-10 px-2 sm:px-4">
         {/* Header */}
         <div className="flex flex-col gap-5 border-b border-[var(--rule)] pb-7 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <div className="relative inline-flex items-center gap-2.5 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-3.5 py-1 font-mono text-[10px] tracking-[0.16em] text-[var(--ink)]">
-              <BorderBeam duration={9.5} />
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
               <DecryptedText
                 text="04 // ENGINEERING DECISIONS & TRADE-OFFS"
@@ -217,11 +206,11 @@ export default function DecisionsSection() {
 
         {/* Master-detail layout */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Rail: Selectable Decision Entries */}
+          {/* Left Rail: Sticky Selectable Decision Entries */}
           <div
             role="tablist"
             aria-label="Engineering decision records"
-            className="flex flex-col gap-3 lg:col-span-5"
+            className="flex flex-col gap-3 lg:sticky lg:top-[88px] lg:col-span-5 lg:self-start"
           >
             {ENGINEERING_DECISIONS.map((entry) => {
               const active = entry.id === current.id;
@@ -285,47 +274,53 @@ export default function DecisionsSection() {
                     </h3>
                   </div>
 
-                  {/* Structured engineering grid */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="rounded-[4px] border border-[var(--rule)] bg-[var(--bg)]/60 p-4">
-                      <div className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--subtle)]">
-                        01 // PROBLEM
+                  {/* Editorial engineering breakdown */}
+                  <div className="space-y-5">
+                    <div className="grid gap-5 border-b border-[var(--rule)] pb-5 sm:grid-cols-2">
+                      <div>
+                        <div className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--subtle)]">
+                          01 // PROBLEM
+                        </div>
+                        <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--muted)]">
+                          {current.problem}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--muted)]">
-                        {current.problem}
-                      </p>
-                    </div>
-                    <div className="rounded-[4px] border border-[var(--rule)] bg-[var(--bg)]/60 p-4">
-                      <div className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--subtle)]">
-                        02 // CONSTRAINT
+                      <div>
+                        <div className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--subtle)]">
+                          02 // CONSTRAINT
+                        </div>
+                        <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--muted)]">
+                          {current.constraint}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--muted)]">
-                        {current.constraint}
-                      </p>
                     </div>
-                    <div className="rounded-[4px] border border-[var(--rule)] bg-[var(--bg)]/60 p-4 sm:col-span-2">
-                      <div className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--subtle)]">
+
+                    <div>
+                      <div className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--subtle)]">
                         03 // APPROACH
                       </div>
-                      <p className="mt-1.5 text-[14px] leading-[1.65] text-[var(--ink)]">
+                      <p className="mt-1.5 text-[14.5px] leading-[1.68] text-[var(--ink)]">
                         {current.approach}
                       </p>
                     </div>
-                    <div className="rounded-[4px] border border-[var(--rule)] bg-[var(--bg)]/60 p-4">
-                      <div className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--subtle)]">
-                        04 // TRADE-OFF
+
+                    <div className="grid gap-4 border-t border-[var(--rule)] pt-5 sm:grid-cols-2">
+                      <div>
+                        <div className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--subtle)]">
+                          04 // TRADE-OFF
+                        </div>
+                        <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--muted)]">
+                          {current.tradeoff}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--muted)]">
-                        {current.tradeoff}
-                      </p>
-                    </div>
-                    <div className="rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface-elevated)]/65 p-4">
-                      <div className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--ink)]">
-                        05 // OUTCOME
+                      <div className="rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface-elevated)]/70 p-3.5">
+                        <div className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--ink)]">
+                          05 // OUTCOME
+                        </div>
+                        <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--ink)]">
+                          {current.result}
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--ink)]">
-                        {current.result}
-                      </p>
                     </div>
                   </div>
 

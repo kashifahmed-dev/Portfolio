@@ -9,7 +9,6 @@ import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import ShinyText from "@/components/ShinyText";
 import Magnet from "@/components/Magnet";
-import RotatingText from "@/components/RotatingText";
 import HeroBackdrop from "@/components/tech/HeroBackdrop";
 import GrainPortrait from "./GrainPortrait";
 import ISTClock from "./ISTClock";
@@ -229,7 +228,6 @@ export default function HeroSection() {
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
                 >
-                  <BorderBeam duration={6.4} delay={node.beamDelay} />
                   <span className="relative z-10 text-[var(--ink)]">{node.icon}</span>
                 </div>
               </div>
@@ -261,7 +259,6 @@ export default function HeroSection() {
                     isActive ? "border-[var(--ink)]" : "border-[var(--rule-strong)]"
                   }`}
                 >
-                  <BorderBeam duration={6.4} delay={node.beamDelay} />
                   <span className="relative z-10 text-[var(--ink)]">{node.icon}</span>
                 </div>
                 <div className="text-left">
@@ -313,30 +310,8 @@ export default function HeroSection() {
                 className="font-medium"
               />
             </p>
-            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 font-mono text-[10.5px] tracking-[0.12em] text-[var(--subtle)]">
-              <span>FOCUS //</span>
-              <RotatingText
-                texts={[
-                  "TYPESCRIPT & NEXT.JS 16",
-                  "WINDOWS C# .NET 10 AGENTS",
-                  "MCP TOOL PROTOCOLS",
-                  "LOW-LATENCY WS RELAYS",
-                ]}
-                effect="blur"
-                rotationInterval={2800}
-                pauseOnHover
-                mainClassName="font-medium text-[var(--ink)]"
-              />
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
-              <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">01 // WEB SYSTEMS</span>
-              <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">02 // DESKTOP AGENTS</span>
-              <span className="rounded-[2px] border border-[var(--rule)] bg-[var(--surface)]/80 px-2.5 py-1">03 // MCP &amp; REAL-TIME</span>
-            </div>
-
-            {/* Primary Magnetic ShimmerButton & Secondary BorderBeam CTA */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
+            {/* Primary & Secondary CTAs */}
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3.5">
               <Magnet padding={48} magnetStrength={3} maxOffset={8}>
                 <Link
                   href="#projects"
@@ -359,7 +334,6 @@ export default function HeroSection() {
                   data-cursor="GITHUB ↗"
                   className="relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-6 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
                 >
-                  <BorderBeam duration={5.2} delay={1} />
                   <span className="relative z-10">GITHUB</span>
                 </a>
               </Magnet>
@@ -373,7 +347,6 @@ export default function HeroSection() {
                     data-cursor="RESUME ↗"
                     className="group relative inline-flex h-11 items-center gap-2 overflow-hidden rounded-[3px] border border-[var(--rule-strong)] bg-[var(--surface)] px-5 font-mono text-[11px] tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
                   >
-                    <BorderBeam duration={6} delay={2} />
                     <FileText className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
                     <span className="relative z-10">RESUME</span>
                     <ArrowUpRight className="relative z-10 h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
@@ -401,7 +374,6 @@ export default function HeroSection() {
                 key={node.id}
                 className="relative flex items-center gap-3 overflow-hidden rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)] px-3 py-2.5"
               >
-                <BorderBeam duration={7} delay={node.beamDelay} />
                 <span className="relative z-10 text-[var(--ink)]">{node.icon}</span>
                 <div className="relative z-10 text-left leading-tight">
                   <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-[var(--ink)]">

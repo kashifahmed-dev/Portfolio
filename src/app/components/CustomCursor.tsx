@@ -94,7 +94,7 @@ export default function CustomCursor() {
       const show = enabled && visible && !inDialog;
       dot.style.opacity = show ? "1" : "0";
       frame.style.opacity = show ? "1" : "0";
-      labelEl.style.opacity = show && (label || mode === "default") ? "1" : "0";
+      labelEl.style.opacity = show && Boolean(label) ? "1" : "0";
 
       frame.dataset.mode = mode;
       frame.dataset.pressed = pressed ? "true" : "false";
@@ -102,15 +102,7 @@ export default function CustomCursor() {
       dot.dataset.pressed = pressed ? "true" : "false";
       labelEl.dataset.mode = mode;
 
-      if (label) {
-        labelEl.textContent = label;
-      } else if (mode === "default") {
-        const cx = Math.max(0, Math.round(targetX));
-        const cy = Math.max(0, Math.round(targetY));
-        labelEl.textContent = `${String(cx).padStart(3, "0")}·${String(cy).padStart(3, "0")}`;
-      } else {
-        labelEl.textContent = "";
-      }
+      labelEl.textContent = label || "";
     };
 
     const tick = (now: number) => {
