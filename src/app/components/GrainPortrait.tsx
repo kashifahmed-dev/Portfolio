@@ -39,6 +39,8 @@ const PORTRAIT_CONFIG = {
   grainSpacing: 1.2,
   /** Higher values emphasize local image detail. */
   sharpness: 1,
+  /** Light theme uses a darker tone curve to keep the portrait readable. */
+  lightToneCurve: 0.72,
   /** Grain size range. */
   grainMinRadius: 0.2,
   grainRadiusVariation: 0.72,
@@ -47,7 +49,7 @@ const PORTRAIT_CONFIG = {
   toneCurve: 1.12,
   /** Scroll positions in pixels where scattering starts and completes. */
   scrollStart: 0,
-  scrollEnd: 50,
+  scrollEnd: 500,
   /** Scroll response smoothing (0 to 1). */
   scrollSmoothing: 0.12,
   scrollActivationThreshold: 0.002,
@@ -57,6 +59,10 @@ const PORTRAIT_CONFIG = {
   scrollDelaySpread: 0.34,
   scrollDelayRandomness: 0.1,
   scrollFadeAmount: 0.52,
+  /** Limit canvas pixel density to reduce redraw cost while preserving layout. */
+  maxDevicePixelRatio: 20,
+  /** Cap redraw rate; grain positions and spacing stay unchanged. */
+  maxFps: 60,
 } as const;
 
 export default function GrainPortrait() {
@@ -100,7 +106,10 @@ export default function GrainPortrait() {
 
       const cssW = PORTRAIT_CONFIG.canvasSize;
       const cssH = PORTRAIT_CONFIG.canvasSize;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        PORTRAIT_CONFIG.maxDevicePixelRatio,
+      );
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -186,7 +195,7 @@ export default function GrainPortrait() {
           const baseTone =
             theme === "dark"
               ? Math.pow(contrasted, PORTRAIT_CONFIG.toneCurve)
-              : Math.pow(1 - contrasted, PORTRAIT_CONFIG.toneCurve);
+              : Math.pow(1 - contrasted, PORTRAIT_CONFIG.lightToneCurve);
 
           const tone = Math.min(1, baseTone + edgeMag * 0.22);
 
@@ -269,6 +278,7 @@ export default function GrainPortrait() {
       const rebuildMs = 920;
       const introMs = 1750;
       let introStartedAt: number | null = null;
+      let lastFrameAt = 0;
 
       const settledBuckets: PortraitGrain[][] = Array.from(
         { length: ALPHA_BUCKETS },
@@ -281,6 +291,11 @@ export default function GrainPortrait() {
 
       const tick = (frameNow: number) => {
         if (cancelled) return;
+        if (frameNow - lastFrameAt < 1000 / PORTRAIT_CONFIG.maxFps) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        lastFrameAt = frameNow;
         if (introStartedAt === null) {
           introStartedAt = frameNow;
           const initList = particlesRef.current;
@@ -588,7 +603,7 @@ export default function GrainPortrait() {
           onPointerLeave={handlePointerLeave}
           onClick={handleClick}
           aria-label="Interactive monochrome grain portrait of Kashif Ahmead"
-          className="h-full w-full cursor-crosshair overflow-visible"
+          className="h-full w-full overflow-visible"
         />
       )}
     </div>
