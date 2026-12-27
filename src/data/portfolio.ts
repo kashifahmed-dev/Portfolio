@@ -43,7 +43,9 @@ export const SITE_LINKS = {
   github: "https://github.com/kashifahmed-dev",
   nexusRepo: "https://github.com/kashifahmed-dev/nexus",
   portfolioRepo: "https://github.com/kashifahmed-dev/Portfolio",
-  resumeUrl: (process.env.NEXT_PUBLIC_RESUME_URL ?? "").trim(),
+  resumeUrl:
+    (process.env.NEXT_PUBLIC_RESUME_URL ?? "").trim() ||
+    "https://drive.google.com/file/d/165JpVLP-m-yFPDZGfyukNnrlr0so60E2/view?usp=sharing",
 } as const;
 
 export const HERO_STATS = [

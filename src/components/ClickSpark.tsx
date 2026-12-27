@@ -205,10 +205,10 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
         const p = elapsed / life;
         if (p >= 1) return false;
         const e = reduced ? 0.55 : s.ease(clamp(p, 0, 1));
-        const seconds = reduced ? 0 : elapsed / 1000;
+        const seconds = reduced ? 0 : Math.max(0, elapsed) / 1000;
         const distance = s.radius * spark.reach * e;
         const width = s.width * spark.scale;
-        const fade = reduced ? 1 - p : 1 - smoothstep(s.shape === 'line' ? 0.55 : 0.7, 1, p);
+        const fade = reduced ? 1 - clamp(p, 0, 1) : 1 - smoothstep(s.shape === 'line' ? 0.55 : 0.7, 1, p);
         if (fade <= 0) return true;
         ctx.strokeStyle = spark.color;
         ctx.fillStyle = spark.color;
@@ -269,7 +269,8 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
 
         if (s.shape === 'dot') {
           const [x, y] = position(burst, spark, distance, seconds);
-          const radius = width * 1.25 * (1 - 0.5 * e);
+          const radius = Math.max(0, width * 1.25 * (1 - 0.5 * e));
+          if (radius <= 0) return true;
           if (spark.glow > 0) {
             ctx.globalAlpha = fade * 0.18 * spark.glow;
             ctx.beginPath();
@@ -284,7 +285,7 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
         }
 
         const [x, y] = position(burst, spark, distance, seconds);
-        const twinkle = reduced ? 1 - p : Math.pow(Math.sin(Math.PI * clamp(p * 1.1, 0, 1)), 0.7);
+        const twinkle = reduced ? 1 - clamp(p, 0, 1) : Math.pow(Math.sin(Math.PI * clamp(p * 1.1, 0, 1)), 0.7);
         const radius = s.size * 0.6 * spark.scale * twinkle;
         const rotation = spark.angle + spark.spin * p * Math.PI * 0.5;
         if (radius <= 0.05) return true;
@@ -305,10 +306,12 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
         const life = reduced ? REDUCED_MS : s.duration * 0.8;
         const p = elapsed / life;
         if (p >= 1) return false;
-        const radius = 2 + s.radius * 0.6 * (reduced ? 0.6 : EASINGS['ease-out'](p));
-        ctx.globalAlpha = Math.pow(1 - p, 2) * 0.7;
+        const safeP = clamp(p, 0, 1);
+        const radius = Math.max(0, 2 + s.radius * 0.6 * (reduced ? 0.6 : EASINGS['ease-out'](safeP)));
+        if (radius <= 0) return true;
+        ctx.globalAlpha = Math.pow(1 - safeP, 2) * 0.7;
         ctx.strokeStyle = burst.sparks[0]?.color ?? s.colors[0];
-        ctx.lineWidth = Math.max(0.5, s.width * (1 - p) * 0.9);
+        ctx.lineWidth = Math.max(0.5, s.width * (1 - safeP) * 0.9);
         ctx.beginPath();
         ctx.arc(burst.x, burst.y, radius, 0, Math.PI * 2);
         ctx.stroke();
@@ -324,7 +327,7 @@ const ClickSpark = forwardRef<ClickSparkHandle, ClickSparkProps>(
       const frame = (now: number) => {
         raf = 0;
         for (const burst of [...bursts]) {
-          const elapsed = now - burst.start;
+          const elapsed = Math.max(0, now - burst.start);
           const ctx = burst.ctx;
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, burst.canvas.width, burst.canvas.height);
