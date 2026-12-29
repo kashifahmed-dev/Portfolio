@@ -6,10 +6,10 @@ import { animate, stagger } from "animejs";
 import { CheckCircle2, Lock, ShieldAlert, ShieldCheck, TerminalSquare } from "lucide-react";
 import { ENGINEERING_DECISIONS } from "@/data/portfolio";
 import DecryptedText from "@/components/tech/DecryptedText";
-import ShinyText from "@/components/ShinyText";
+import StrokeText from "@/components/StrokeText";
+import ScrollRevealText from "@/components/ScrollRevealText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { useMonochromeTheme } from "./PortfolioShell";
 
 type PolicyTier = "READ_SAFE" | "APPROVAL_REQUIRED" | "BLOCKED";
 
@@ -138,7 +138,6 @@ function RiskClassifierDemo() {
 
 export default function DecisionsSection() {
   const [activeId, setActiveId] = useState(ENGINEERING_DECISIONS[0].id);
-  const { theme } = useMonochromeTheme();
   const excerptRef = useRef<HTMLDivElement | null>(null);
   const reduced = usePrefersReducedMotion();
 
@@ -182,20 +181,14 @@ export default function DecisionsSection() {
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
             </div>
 
-            <h2 className="text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
-              <ShinyText
-                text="Field Notes."
-                color={theme === "dark" ? "#d9d8d3" : "#1c1c1e"}
-                shineColor={theme === "dark" ? "#ffffff" : "#000000"}
-                speed={3.6}
-                delay={0.8}
-                shineWidth={35}
-              />
+            <h2 className="text-[clamp(2rem,4.2vw,3.2rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
+              <StrokeText text="Field Notes." />
             </h2>
 
-            <p className="max-w-[640px] text-[15px] leading-[1.65] text-[var(--muted)]">
-              Real architecture trade-offs behind Nexus and System Pilot—covering deterministic command safety, background process promotion, and pragmatic persistence boundaries.
-            </p>
+            <ScrollRevealText
+              text="Real architecture trade-offs behind Nexus and System Pilot—covering deterministic command safety, background process promotion, and pragmatic persistence boundaries."
+              className="max-w-[640px] text-[15px] leading-[1.65] text-[var(--muted)]"
+            />
           </div>
 
           <div className="flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-[var(--subtle)]">

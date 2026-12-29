@@ -1,9 +1,91 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, onScroll, stagger } from "animejs";
 import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+
+export type SectionPopVariant =
+  | "pop"
+  | "rise"
+  | "slideLeft"
+  | "slideRight"
+  | "zoomPop"
+  | "lift";
+
+const POP_HIDDEN_STYLES: Record<SectionPopVariant, string> = {
+  pop: "opacity-0 translate-y-8 scale-[0.96]",
+  rise: "opacity-0 translate-y-10 scale-[0.98]",
+  slideLeft: "opacity-0 -translate-x-8 scale-[0.985]",
+  slideRight: "opacity-0 translate-x-8 scale-[0.985]",
+  zoomPop: "opacity-0 translate-y-6 scale-[0.94]",
+  lift: "opacity-0 translate-y-12 scale-[0.965]",
+};
+
+export function SectionPop({
+  children,
+  variant = "pop",
+  className,
+}: {
+  children: ReactNode;
+  variant?: SectionPopVariant;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+  const [visible, setVisible] = useState(false);
+  const [settled, setSettled] = useState(false);
+
+  useEffect(() => {
+    if (reduced) {
+      setVisible(true);
+      setSettled(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.unobserve(el);
+          }
+        }
+      },
+      { threshold: 0.06, rootMargin: "0px 0px -60px 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reduced]);
+
+  useEffect(() => {
+    if (!visible || reduced) return;
+    const t = window.setTimeout(() => setSettled(true), 740);
+    return () => window.clearTimeout(t);
+  }, [visible, reduced]);
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        settled || reduced
+          ? "opacity-100"
+          : cn(
+              "transform-gpu transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform",
+              visible
+                ? "opacity-100 translate-x-0 translate-y-0 scale-100"
+                : POP_HIDDEN_STYLES[variant]
+            ),
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function RevealLine({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);

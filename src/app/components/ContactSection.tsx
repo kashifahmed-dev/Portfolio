@@ -7,14 +7,15 @@ import { SITE_LINKS } from "@/data/portfolio";
 import BorderBeam from "@/components/tech/BorderBeam";
 import DecryptedText from "@/components/tech/DecryptedText";
 import Magnet from "@/components/Magnet";
-import ShinyText from "@/components/ShinyText";
+import FoldText from "@/components/FoldText";
+import ScrambledText from "@/components/ScrambledText";
 import ContactForm from "./ContactForm";
 import GitHubIcon from "./GitHubIcon";
 import ISTClock from "./ISTClock";
 import { useMonochromeTheme } from "./PortfolioShell";
 
 export default function ContactSection() {
-  const { theme, openCommandPalette } = useMonochromeTheme();
+  const { openCommandPalette } = useMonochromeTheme();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -66,21 +67,19 @@ export default function ContactSection() {
           <div className="space-y-7 lg:col-span-6">
             <h2
               id="contact-title"
-              className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-semibold leading-[0.96] tracking-[-0.04em] [text-wrap:balance]"
+              className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-semibold leading-[0.96] tracking-[-0.04em] text-[var(--ink)] [text-wrap:balance]"
             >
-              <ShinyText
+              <FoldText
                 text="Let's build something worth maintaining."
-                color={theme === "dark" ? "#ecebe6" : "#0a0a0a"}
-                shineColor={theme === "dark" ? "#ffffff" : "#55544f"}
-                speed={4.2}
-                delay={1.0}
-                shineWidth={30}
+                by="words"
+                staggerSec={0.07}
               />
             </h2>
 
-            <p className="max-w-[48ch] text-[15.5px] leading-[1.7] text-[var(--muted)]">
-              Available for paid software engineering internships, full-stack web builds, and local-first systems collaborations. Send a message directly through the form or reach out by email.
-            </p>
+            <ScrambledText
+              text="Available for paid software engineering internships, full-stack web builds, and local-first systems collaborations. Send a message directly through the form or reach out by email."
+              className="max-w-[48ch] text-[15.5px] leading-[1.7] text-[var(--muted)]"
+            />
 
             <div className="flex flex-wrap items-center gap-3">
               <Magnet padding={40} magnetStrength={3.2} maxOffset={7}>

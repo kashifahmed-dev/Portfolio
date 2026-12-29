@@ -19,6 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kashif.is-a.dev"),
   title: "Kashif Ahmead | Full-Stack & Systems Developer",
   description:
     "Full-stack and systems developer in Dehradun building production web software, typed backend APIs, and local-first desktop tooling with TypeScript, Next.js, Node.js, Python, and C#.",
@@ -26,7 +27,15 @@ export const metadata: Metadata = {
     title: "Kashif Ahmead | Full-Stack & Systems Developer",
     description:
       "Production web software, typed backend APIs, and local-first desktop tooling. Seeking paid software engineering internships for 2026.",
+    url: "https://kashif.is-a.dev",
+    siteName: "Kashif Ahmead",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kashif Ahmead | Full-Stack & Systems Developer",
+    description:
+      "Production web software, typed backend APIs, and local-first desktop tooling. Seeking paid software engineering internships for 2026.",
   },
 };
 

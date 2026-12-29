@@ -27,7 +27,7 @@ export default function DecryptedText({
   const [cycle, setCycle] = useState(0);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || cycle === 0) return;
 
     let frame = 0;
     const total = text.length;

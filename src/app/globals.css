@@ -398,6 +398,58 @@ dialog.ka-dialog[open]::backdrop {
   animation: shinyTextSweep 5.5s linear infinite;
 }
 
+/* Curved vertical-to-horizontal corner-arc letter reveal for DraftingRulerScrollbar */
+@keyframes railArcDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--arc-x, 36px), var(--arc-y, 92px), 0) rotate(-90deg) scale(0.86);
+  }
+  18% {
+    opacity: 0.92;
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(calc(var(--arc-x, 36px) * 0.52), calc(var(--arc-y, 92px) * 0.22), 0) rotate(-42deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes railArcUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--arc-x, 36px), calc(var(--arc-y, 92px) * -1), 0) rotate(90deg) scale(0.86);
+  }
+  18% {
+    opacity: 0.92;
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(calc(var(--arc-x, 36px) * 0.52), calc(var(--arc-y, 92px) * -0.22), 0) rotate(42deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.animate-rail-arc-down {
+  animation: railArcDown 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-rail-arc-up {
+  animation: railArcUp 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rail-arc-down,
+  .animate-rail-arc-up {
+    animation: none;
+  }
+}
+
 /* Stack Matrix: Orbiting Runtime Topology & Shipped-In Marquee */
 @keyframes orbitCW {
   from { transform: rotate(0deg); }
