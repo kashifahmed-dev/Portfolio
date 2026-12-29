@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import ScrollVelocity from "@/components/ScrollVelocity";
 
@@ -18,9 +18,25 @@ export default function VelocityDivider({
   className = "",
 }: VelocityDividerProps) {
   const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => setInView(entries[0]?.isIntersecting ?? true),
+      { rootMargin: "80px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const active = !paused && inView;
 
   return (
     <div
+      ref={rootRef}
       aria-label={label}
       className={`relative w-full overflow-hidden border-y border-[var(--rule)] bg-[var(--surface)]/55 py-5 sm:py-7 ${className}`}
     >
@@ -40,7 +56,7 @@ export default function VelocityDivider({
 
       <ScrollVelocity
         texts={texts}
-        velocity={paused ? 0 : velocity}
+        velocity={active ? velocity : 0}
         numCopies={5}
         separator="·"
         gap={36}
@@ -48,8 +64,8 @@ export default function VelocityDivider({
         fadeEdges
         pauseOnHover
         draggable
-        skewWithVelocity={paused ? 0 : 7}
-        scaleWithVelocity={paused ? 0 : 0.04}
+        skewWithVelocity={active ? 7 : 0}
+        scaleWithVelocity={active ? 0.04 : 0}
         className="font-mono text-[clamp(1.65rem,3.6vw,3.1rem)] font-semibold uppercase tracking-[0.06em] text-[var(--ink)]/90"
         parallaxClassName="py-1"
       />

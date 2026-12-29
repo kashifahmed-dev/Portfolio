@@ -8,11 +8,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import dynamic from "next/dynamic";
 import ClickSpark from "@/components/ClickSpark";
-import CommandPalette from "./CommandPalette";
 import CustomCursor from "./CustomCursor";
 import DraftingRulerScrollbar from "./DraftingRulerScrollbar";
 import SmoothScroll from "./SmoothScroll";
+
+const CommandPalette = dynamic(() => import("./CommandPalette"), {
+  ssr: false,
+});
 
 export type MonochromeTheme = "dark" | "light";
 
@@ -93,12 +97,14 @@ export default function PortfolioShell({ children }: { children: ReactNode }) {
         </div>
       </ClickSpark>
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        theme={theme}
-        toggleTheme={toggleTheme}
-      />
+      {paletteOpen && (
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          theme={theme}
+          toggleTheme={toggleTheme}
+        />
+      )}
     </ThemeContext.Provider>
   );
 }

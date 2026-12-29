@@ -14,7 +14,6 @@ interface PortraitGrain {
   vy: number;
   radius: number;
   alpha: number;
-  bucket: number;
   loose: boolean;
   settledAt: number;
   returning: boolean;
@@ -29,13 +28,12 @@ interface PortraitGrain {
 }
 
 const PORTRAIT_SRC = "/portrait-cutout.png";
-const ALPHA_BUCKETS = 16;
 const PORTRAIT_CONFIG = {
   /** Rendered canvas coordinate size. Keep width and height equal. */
   canvasSize: 500,
   /** Source sampling resolution. Higher values preserve more detail. */
   sampleSize: 600,
-  /** Lower values create more, smaller grains and increase rendering work. */
+  /** Lower values create more, smaller grains for razor-sharp stipple detail. */
   grainSpacing: 1.2,
   /** Higher values emphasize local image detail. */
   sharpness: 1,
@@ -51,7 +49,7 @@ const PORTRAIT_CONFIG = {
   scrollStart: 0,
   scrollEnd: 500,
   /** Scroll response smoothing (0 to 1). */
-  scrollSmoothing: 0.12,
+  scrollSmoothing: 0.14,
   scrollActivationThreshold: 0.002,
   /** Disable pointer interaction after this scroll progress (0 to 1). */
   pointerInteractionUntil: 0.22,
@@ -59,13 +57,103 @@ const PORTRAIT_CONFIG = {
   scrollDelaySpread: 0.34,
   scrollDelayRandomness: 0.1,
   scrollFadeAmount: 0.52,
-  /** Limit canvas pixel density to reduce redraw cost while preserving layout. */
-  maxDevicePixelRatio: 20,
-  /** Cap redraw rate; grain positions and spacing stay unchanged. */
+  /** Cap canvas pixel density to crisp 2x HiDPI without oversizing VRAM. */
+  maxDevicePixelRatio: 2,
+  /** Target redraw rate while animating; drops to 0 FPS when settled or off-screen. */
   maxFps: 60,
 } as const;
 
+const VERT_SRC = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec2 aPos;
+layout(location = 1) in float aRadius;
+layout(location = 2) in float aAlpha;
+layout(location = 3) in float aLoose;
+
+uniform float uCanvasSize;
+uniform float uDpr;
+
+out float vAlpha;
+out float vLoose;
+out float vPhysRadius;
+out float vPointSize;
+
+void main() {
+  vec2 clip = (aPos / uCanvasSize) * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  float physRadius = aRadius * uDpr;
+  float pointSize = max(2.0, ceil(physRadius * 2.0 + 2.0));
+  gl_PointSize = pointSize;
+  vAlpha = aAlpha;
+  vLoose = aLoose;
+  vPhysRadius = physRadius;
+  vPointSize = pointSize;
+}
+`;
+
+const FRAG_SRC = `#version 300 es
+precision highp float;
+
+uniform vec3 uInk;
+uniform vec3 uLooseInk;
+
+in float vAlpha;
+in float vLoose;
+in float vPhysRadius;
+in float vPointSize;
+
+out vec4 outColor;
+
+void main() {
+  vec2 p = (gl_PointCoord - 0.5) * vPointSize;
+  float dist = length(p);
+  float coverage = clamp(vPhysRadius + 0.5 - dist, 0.0, 1.0);
+  float subpixelArea = min(1.0, (vPhysRadius * 2.0) * (vPhysRadius * 2.0));
+  float mask = coverage * subpixelArea;
+  if (mask <= 0.004) discard;
+  vec3 rgb = mix(uInk, uLooseInk, vLoose);
+  float a = vAlpha * mask;
+  outColor = vec4(rgb * a, a);
+}
+`;
+
+function compileShader(
+  gl: WebGL2RenderingContext,
+  type: number,
+  source: string,
+): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+  if (!vs || !fs) return null;
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+  return program;
+}
+
 export default function GrainPortrait() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<PortraitGrain[]>([]);
   const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(
@@ -73,6 +161,8 @@ export default function GrainPortrait() {
   );
   const scrollTargetRef = useRef(0);
   const scrollCurrentRef = useRef(0);
+  const visibleRef = useRef(true);
+  const wakeRef = useRef<() => void>(() => {});
   const reducedMotion = usePrefersReducedMotion();
   const { theme } = useMonochromeTheme();
 
@@ -80,9 +170,10 @@ export default function GrainPortrait() {
     if (reducedMotion) return;
     let cancelled = false;
     let rafId = 0;
+
     const updateScrollTarget = () => {
       const y = window.scrollY || 0;
-      scrollTargetRef.current = Math.max(
+      const next = Math.max(
         0,
         Math.min(
           1,
@@ -90,9 +181,33 @@ export default function GrainPortrait() {
             (PORTRAIT_CONFIG.scrollEnd - PORTRAIT_CONFIG.scrollStart),
         ),
       );
+      if (Math.abs(next - scrollTargetRef.current) > 0.0005) {
+        scrollTargetRef.current = next;
+        wakeRef.current();
+      }
     };
     updateScrollTarget();
     window.addEventListener("scroll", updateScrollTarget, { passive: true });
+
+    let observer: IntersectionObserver | null = null;
+    if (containerRef.current && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const isVisible = entries[0]?.isIntersecting ?? true;
+          visibleRef.current = isVisible;
+          if (isVisible) {
+            wakeRef.current();
+          } else if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        },
+        { rootMargin: "120px" },
+      );
+      observer.observe(containerRef.current);
+    }
+
+    let cleanupGl: (() => void) | null = null;
 
     const img = new window.Image();
     img.crossOrigin = "anonymous";
@@ -101,8 +216,6 @@ export default function GrainPortrait() {
       if (cancelled) return;
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
 
       const cssW = PORTRAIT_CONFIG.canvasSize;
       const cssH = PORTRAIT_CONFIG.canvasSize;
@@ -112,7 +225,6 @@ export default function GrainPortrait() {
       );
       canvas.width = Math.round(cssW * dpr);
       canvas.height = Math.round(cssH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const sampleW = PORTRAIT_CONFIG.sampleSize;
       const sampleH = PORTRAIT_CONFIG.sampleSize;
@@ -198,7 +310,6 @@ export default function GrainPortrait() {
               : Math.pow(1 - contrasted, PORTRAIT_CONFIG.lightToneCurve);
 
           const tone = Math.min(1, baseTone + edgeMag * 0.22);
-
           if (tone < 0.05 && Math.random() > 0.35) continue;
 
           const jitterX = (Math.random() - 0.5) * step * 0.24;
@@ -217,10 +328,6 @@ export default function GrainPortrait() {
             PORTRAIT_CONFIG.grainMinRadius +
             tone * PORTRAIT_CONFIG.grainRadiusVariation;
           const alpha = Math.min(0.98, 0.2 + tone * 0.78);
-          const bucket = Math.min(
-            ALPHA_BUCKETS - 1,
-            Math.max(0, Math.floor(alpha * ALPHA_BUCKETS)),
-          );
 
           const normDist = Math.min(
             1,
@@ -237,7 +344,6 @@ export default function GrainPortrait() {
             vy: 0,
             radius,
             alpha,
-            bucket,
             loose: true,
             settledAt: 0,
             returning: true,
@@ -258,19 +364,66 @@ export default function GrainPortrait() {
       }
 
       particlesRef.current = grains;
-      const rgb = theme === "dark" ? "244, 243, 239" : "12, 12, 14";
-      const looseRgb = theme === "dark" ? "166, 165, 159" : "98, 97, 92";
-      const bucketStyles = Array.from({ length: ALPHA_BUCKETS }, (_, b) => {
-        const a = Math.min(1, (b + 0.5) / ALPHA_BUCKETS);
-        return `rgba(${rgb}, ${a.toFixed(3)})`;
+
+      // Prefer GPU-accelerated WebGL2 rendering; fall back to 2D Canvas if unavailable
+      const gl = canvas.getContext("webgl2", {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        powerPreference: "high-performance",
       });
-      const looseBucketStyles = Array.from(
-        { length: ALPHA_BUCKETS },
-        (_, b) => {
-          const a = Math.min(1, (b + 0.5) / ALPHA_BUCKETS);
-          return `rgba(${looseRgb}, ${a.toFixed(3)})`;
-        },
-      );
+      const program = gl ? createProgram(gl) : null;
+      const ctx2d = !gl || !program ? canvas.getContext("2d") : null;
+      if (ctx2d) {
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      let vao: WebGLVertexArrayObject | null = null;
+      let vbo: WebGLBuffer | null = null;
+      let vertexData: Float32Array | null = null;
+      let uCanvasSizeLoc: WebGLUniformLocation | null = null;
+      let uDprLoc: WebGLUniformLocation | null = null;
+      let uInkLoc: WebGLUniformLocation | null = null;
+      let uLooseInkLoc: WebGLUniformLocation | null = null;
+
+      if (gl && program) {
+        const stride = 5; // x, y, radius, alpha, loose
+        vertexData = new Float32Array(grains.length * stride);
+        vao = gl.createVertexArray();
+        vbo = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, vertexData.byteLength, gl.DYNAMIC_DRAW);
+
+        const byteStride = stride * 4;
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, byteStride, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 1, gl.FLOAT, false, byteStride, 8);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 1, gl.FLOAT, false, byteStride, 12);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 1, gl.FLOAT, false, byteStride, 16);
+        gl.bindVertexArray(null);
+
+        uCanvasSizeLoc = gl.getUniformLocation(program, "uCanvasSize");
+        uDprLoc = gl.getUniformLocation(program, "uDpr");
+        uInkLoc = gl.getUniformLocation(program, "uInk");
+        uLooseInkLoc = gl.getUniformLocation(program, "uLooseInk");
+
+        cleanupGl = () => {
+          if (vbo) gl.deleteBuffer(vbo);
+          if (vao) gl.deleteVertexArray(vao);
+          gl.deleteProgram(program);
+        };
+      }
+
+      const inkRgb: [number, number, number] =
+        theme === "dark" ? [244 / 255, 243 / 255, 239 / 255] : [12 / 255, 12 / 255, 14 / 255];
+      const looseRgb: [number, number, number] =
+        theme === "dark" ? [166 / 255, 165 / 255, 159 / 255] : [98 / 255, 97 / 255, 92 / 255];
+      const cssInk = theme === "dark" ? "244, 243, 239" : "12, 12, 14";
+      const cssLooseInk = theme === "dark" ? "166, 165, 159" : "98, 97, 92";
 
       const floorY = cssH - 4;
       const g = 0.22;
@@ -280,22 +433,15 @@ export default function GrainPortrait() {
       let introStartedAt: number | null = null;
       let lastFrameAt = 0;
 
-      const settledBuckets: PortraitGrain[][] = Array.from(
-        { length: ALPHA_BUCKETS },
-        () => [],
-      );
-      const looseBuckets: PortraitGrain[][] = Array.from(
-        { length: ALPHA_BUCKETS },
-        () => [],
-      );
-
       const tick = (frameNow: number) => {
-        if (cancelled) return;
+        rafId = 0;
+        if (cancelled || !visibleRef.current) return;
         if (frameNow - lastFrameAt < 1000 / PORTRAIT_CONFIG.maxFps) {
           rafId = requestAnimationFrame(tick);
           return;
         }
         lastFrameAt = frameNow;
+
         if (introStartedAt === null) {
           introStartedAt = frameNow;
           const initList = particlesRef.current;
@@ -307,186 +453,201 @@ export default function GrainPortrait() {
         scrollCurrentRef.current +=
           (scrollTargetRef.current - scrollCurrentRef.current) *
           PORTRAIT_CONFIG.scrollSmoothing;
-        if (
-          Math.abs(scrollTargetRef.current - scrollCurrentRef.current) < 0.0005
-        ) {
+        const scrollSettled =
+          Math.abs(scrollTargetRef.current - scrollCurrentRef.current) < 0.0005;
+        if (scrollSettled) {
           scrollCurrentRef.current = scrollTargetRef.current;
         }
         const scrollScatter = scrollCurrentRef.current;
-
-        ctx.clearRect(0, 0, cssW, cssH);
-
-        for (let b = 0; b < ALPHA_BUCKETS; b++) {
-          settledBuckets[b].length = 0;
-          looseBuckets[b].length = 0;
-        }
+        const hasScrollScatter =
+          scrollScatter > PORTRAIT_CONFIG.scrollActivationThreshold;
 
         const list = particlesRef.current;
-        for (let i = 0; i < list.length; i++) {
-          const p = list[i];
+        let anyAnimating = !scrollSettled;
 
-          if (p.returning) {
-            const elapsed = frameNow - p.returnStart - p.delayMs;
-            const duration = p.isIntro ? introMs : rebuildMs;
-            if (elapsed > 0) {
-              const progress = Math.min(1, elapsed / duration);
-              const eased = 1 - Math.pow(1 - progress, 4);
-              p.x = p.returnFromX + (p.homeX - p.returnFromX) * eased;
-              p.y = p.returnFromY + (p.homeY - p.returnFromY) * eased;
-              if (progress >= 1) {
-                p.x = p.homeX;
-                p.y = p.homeY;
-                p.vx = 0;
-                p.vy = 0;
-                p.loose = false;
-                p.returning = false;
-                p.isIntro = false;
-                p.settledAt = 0;
-                p.delayMs = 0;
-              }
-            }
-          } else if (p.loose) {
-            p.vy += g;
-            p.vx *= 0.982;
-            p.x += p.vx;
-            p.y += p.vy;
+        if (gl && program && vao && vbo && vertexData) {
+          let offset = 0;
+          for (let i = 0; i < list.length; i++) {
+            const p = list[i];
 
-            if (p.x < 4) {
-              p.x = 4;
-              p.vx *= -0.45;
-            } else if (p.x > cssW - 4) {
-              p.x = cssW - 4;
-              p.vx *= -0.45;
-            }
-
-            if (p.y >= floorY) {
-              p.y = floorY;
-              p.vy *= -0.25;
-              p.vx *= 0.78;
-              if (Math.abs(p.vy) < 0.25) {
-                p.vy = 0;
-                if (p.settledAt === 0) {
-                  p.settledAt = frameNow;
-                } else if (frameNow - p.settledAt >= healMs) {
-                  p.returning = true;
+            if (p.returning) {
+              anyAnimating = true;
+              const elapsed = frameNow - p.returnStart - p.delayMs;
+              const duration = p.isIntro ? introMs : rebuildMs;
+              if (elapsed > 0) {
+                const progress = Math.min(1, elapsed / duration);
+                const eased = 1 - Math.pow(1 - progress, 4);
+                p.x = p.returnFromX + (p.homeX - p.returnFromX) * eased;
+                p.y = p.returnFromY + (p.homeY - p.returnFromY) * eased;
+                if (progress >= 1) {
+                  p.x = p.homeX;
+                  p.y = p.homeY;
+                  p.vx = 0;
+                  p.vy = 0;
+                  p.loose = false;
+                  p.returning = false;
                   p.isIntro = false;
-                  p.returnStart = frameNow;
-                  p.returnFromX = p.x;
-                  p.returnFromY = p.y;
+                  p.settledAt = 0;
                   p.delayMs = 0;
                 }
               }
+            } else if (p.loose) {
+              anyAnimating = true;
+              p.vy += g;
+              p.vx *= 0.982;
+              p.x += p.vx;
+              p.y += p.vy;
+
+              if (p.x < 4) {
+                p.x = 4;
+                p.vx *= -0.45;
+              } else if (p.x > cssW - 4) {
+                p.x = cssW - 4;
+                p.vx *= -0.45;
+              }
+
+              if (p.y >= floorY) {
+                p.y = floorY;
+                p.vy *= -0.25;
+                p.vx *= 0.78;
+                if (Math.abs(p.vy) < 0.25) {
+                  p.vy = 0;
+                  if (p.settledAt === 0) {
+                    p.settledAt = frameNow;
+                  } else if (frameNow - p.settledAt >= healMs) {
+                    p.returning = true;
+                    p.isIntro = false;
+                    p.returnStart = frameNow;
+                    p.returnFromX = p.x;
+                    p.returnFromY = p.y;
+                    p.delayMs = 0;
+                  }
+                }
+              }
             }
+
+            let dx = p.x;
+            let dy = p.y;
+            let dr = p.radius;
+            let alpha = p.alpha;
+            let isLoose = p.loose && !p.returning ? 1.0 : 0.0;
+
+            if (hasScrollScatter && isLoose < 0.5) {
+              const localT = Math.max(
+                0,
+                Math.min(
+                  1,
+                  (scrollScatter - p.scrollDelay) /
+                    Math.max(0.15, 1 - p.scrollDelay),
+                ),
+              );
+              const easedS = localT * localT * (3 - 2 * localT);
+              dx += p.scatterX * easedS;
+              dy += p.scatterY * easedS;
+              dr = p.radius * (1 - easedS * 0.3);
+              alpha = p.alpha * (1 - easedS * PORTRAIT_CONFIG.scrollFadeAmount);
+              if (easedS > 0.06) isLoose = 1.0;
+            }
+
+            vertexData[offset++] = dx;
+            vertexData[offset++] = dy;
+            vertexData[offset++] = dr;
+            vertexData[offset++] = alpha;
+            vertexData[offset++] = isLoose;
           }
 
-          if (p.loose && !p.returning) {
-            looseBuckets[p.bucket].push(p);
-          } else if (
-            scrollScatter > PORTRAIT_CONFIG.scrollActivationThreshold
-          ) {
-            const localT = Math.max(
-              0,
-              Math.min(
-                1,
-                (scrollScatter - p.scrollDelay) /
-                  Math.max(0.15, 1 - p.scrollDelay),
-              ),
-            );
-            const easedS = localT * localT * (3 - 2 * localT);
-            const fadeBucket = Math.max(
-              0,
-              Math.floor(
-                p.bucket * (1 - easedS * PORTRAIT_CONFIG.scrollFadeAmount),
-              ),
-            );
-            if (easedS > 0.06) {
-              looseBuckets[fadeBucket].push(p);
-            } else {
-              settledBuckets[p.bucket].push(p);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.useProgram(program);
+          gl.uniform1f(uCanvasSizeLoc, cssW);
+          gl.uniform1f(uDprLoc, dpr);
+          gl.uniform3f(uInkLoc, inkRgb[0], inkRgb[1], inkRgb[2]);
+          gl.uniform3f(uLooseInkLoc, looseRgb[0], looseRgb[1], looseRgb[2]);
+          gl.bindVertexArray(vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertexData);
+          gl.drawArrays(gl.POINTS, 0, list.length);
+          gl.bindVertexArray(null);
+        } else if (ctx2d) {
+          ctx2d.clearRect(0, 0, cssW, cssH);
+          for (let i = 0; i < list.length; i++) {
+            const p = list[i];
+            if (p.returning) {
+              anyAnimating = true;
+              const elapsed = frameNow - p.returnStart - p.delayMs;
+              const duration = p.isIntro ? introMs : rebuildMs;
+              if (elapsed > 0) {
+                const progress = Math.min(1, elapsed / duration);
+                const eased = 1 - Math.pow(1 - progress, 4);
+                p.x = p.returnFromX + (p.homeX - p.returnFromX) * eased;
+                p.y = p.returnFromY + (p.homeY - p.returnFromY) * eased;
+                if (progress >= 1) {
+                  p.x = p.homeX;
+                  p.y = p.homeY;
+                  p.vx = 0;
+                  p.vy = 0;
+                  p.loose = false;
+                  p.returning = false;
+                  p.isIntro = false;
+                  p.settledAt = 0;
+                  p.delayMs = 0;
+                }
+              }
+            } else if (p.loose) {
+              anyAnimating = true;
+              p.vy += g;
+              p.vx *= 0.982;
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.y >= floorY) {
+                p.y = floorY;
+                p.vy *= -0.25;
+                p.vx *= 0.78;
+                if (Math.abs(p.vy) < 0.25) {
+                  p.vy = 0;
+                  if (p.settledAt === 0) p.settledAt = frameNow;
+                  else if (frameNow - p.settledAt >= healMs) {
+                    p.returning = true;
+                    p.isIntro = false;
+                    p.returnStart = frameNow;
+                    p.returnFromX = p.x;
+                    p.returnFromY = p.y;
+                    p.delayMs = 0;
+                  }
+                }
+              }
             }
-          } else {
-            settledBuckets[p.bucket].push(p);
+            const d = p.radius * 2;
+            ctx2d.fillStyle = `rgba(${p.loose && !p.returning ? cssLooseInk : cssInk}, ${p.alpha.toFixed(2)})`;
+            ctx2d.fillRect(p.x - p.radius, p.y - p.radius, d, d);
           }
         }
 
-        for (let b = 0; b < ALPHA_BUCKETS; b++) {
-          const group = settledBuckets[b];
-          if (group.length > 0) {
-            ctx.fillStyle = bucketStyles[b];
-            ctx.beginPath();
-            for (let i = 0; i < group.length; i++) {
-              const p = group[i];
-              let dx = p.x;
-              let dy = p.y;
-              let dr = p.radius;
-              if (
-                scrollScatter > PORTRAIT_CONFIG.scrollActivationThreshold &&
-                !(p.loose && !p.returning)
-              ) {
-                const localT = Math.max(
-                  0,
-                  Math.min(
-                    1,
-                    (scrollScatter - p.scrollDelay) /
-                      Math.max(0.15, 1 - p.scrollDelay),
-                  ),
-                );
-                const easedS = localT * localT * (3 - 2 * localT);
-                dx += p.scatterX * easedS;
-                dy += p.scatterY * easedS;
-                dr = p.radius * (1 - easedS * 0.3);
-              }
-              ctx.moveTo(dx + dr, dy);
-              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-            }
-            ctx.fill();
-          }
-
-          const lGroup = looseBuckets[b];
-          if (lGroup.length > 0) {
-            ctx.fillStyle = looseBucketStyles[b];
-            ctx.beginPath();
-            for (let i = 0; i < lGroup.length; i++) {
-              const p = lGroup[i];
-              let dx = p.x;
-              let dy = p.y;
-              let dr = p.radius;
-              if (
-                scrollScatter > PORTRAIT_CONFIG.scrollActivationThreshold &&
-                !(p.loose && !p.returning)
-              ) {
-                const localT = Math.max(
-                  0,
-                  Math.min(
-                    1,
-                    (scrollScatter - p.scrollDelay) /
-                      Math.max(0.15, 1 - p.scrollDelay),
-                  ),
-                );
-                const easedS = localT * localT * (3 - 2 * localT);
-                dx += p.scatterX * easedS;
-                dy += p.scatterY * easedS;
-                dr = p.radius * (1 - easedS * 0.3);
-              }
-              ctx.moveTo(dx + dr, dy);
-              ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-            }
-            ctx.fill();
-          }
+        if (anyAnimating) {
+          rafId = requestAnimationFrame(tick);
         }
+      };
 
+      wakeRef.current = () => {
+        if (cancelled || !visibleRef.current || rafId) return;
         rafId = requestAnimationFrame(tick);
       };
 
-      rafId = requestAnimationFrame(tick);
+      wakeRef.current();
     };
 
     img.src = PORTRAIT_SRC;
 
     return () => {
       cancelled = true;
+      wakeRef.current = () => {};
       window.removeEventListener("scroll", updateScrollTarget);
+      observer?.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
+      cleanupGl?.();
     };
   }, [reducedMotion, theme]);
 
@@ -511,6 +672,7 @@ export default function GrainPortrait() {
     const radius = 34;
     const radiusSq = radius * radius;
     const list = particlesRef.current;
+    let disturbed = false;
 
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
@@ -525,8 +687,10 @@ export default function GrainPortrait() {
         p.delayMs = 0;
         p.vx = vx * 2.1 + (Math.random() - 0.5) * 1.8;
         p.vy = vy * 1.1 - 0.8 + (Math.random() - 0.5) * 1.4;
+        disturbed = true;
       }
     }
+    if (disturbed) wakeRef.current();
   };
 
   const handlePointerLeave = () => {
@@ -575,10 +739,12 @@ export default function GrainPortrait() {
         p.vy = -1.4 - Math.random() * 2.6;
       }
     }
+    wakeRef.current();
   };
 
   return (
     <div
+      ref={containerRef}
       className="relative mx-auto flex h-100 w-100 items-center justify-center overflow-visible sm:h-97.5 sm:w-97.5 lg:h-107.5 lg:w-107.5 xl:h-115 xl:w-115"
       title={
         reducedMotion

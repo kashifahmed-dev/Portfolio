@@ -168,8 +168,16 @@ function VelocityText({
 
   useAnimationFrame((t, delta) => {
     if (reduceMotion) return;
-
     const grab = drag.current;
+    if (
+      baseVelocity === 0 &&
+      !grab.active &&
+      fling.current === 0 &&
+      skewX.get() === 0 &&
+      scaleY.get() === 1
+    ) {
+      return;
+    }
     const seconds = Math.min(delta, 64) / 1000;
     const targetPace = grab.active || (pauseOnHover && hoveredRef.current) ? 0 : 1;
     pace.current += (targetPace - pace.current) * (1 - Math.exp(-delta / 150));

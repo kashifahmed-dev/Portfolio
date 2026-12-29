@@ -78,7 +78,7 @@ export default function Navbar() {
       <div
         className={`pointer-events-auto relative mx-auto w-full overflow-visible ${ease} ${
           scrolled
-            ? "h-[58px] max-w-[1140px] rounded-full border border-[var(--rule-strong)] bg-[var(--surface-glass)] shadow-[0_14px_38px_-14px_rgba(0,0,0,0.48)] backdrop-blur-xl"
+            ? "h-[58px] max-w-[1140px] rounded-full border border-[var(--rule-strong)] bg-[var(--surface-glass)] shadow-[0_14px_38px_-14px_rgba(0,0,0,0.48)] backdrop-blur-md"
             : "h-[72px] max-w-full rounded-none border-b border-[var(--rule)] bg-[var(--surface-glass)] backdrop-blur-md"
         }`}
       >
