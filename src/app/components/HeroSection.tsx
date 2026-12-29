@@ -14,6 +14,10 @@ import GrainPortrait from "./GrainPortrait";
 import ISTClock from "./ISTClock";
 import { useMonochromeTheme } from "./PortfolioShell";
 
+const HERO_HEADLINE_LINES = ["Reliable software,", "engineered to ship."];
+const DARK_GRAVITY_COLORS: [string, string] = ["#F4F3EF", "#A6A59F"];
+const LIGHT_GRAVITY_COLORS: [string, string] = ["#0A0A0A", "#5E5D58"];
+
 interface TechNode {
   id: string;
   label: string;
@@ -143,8 +147,8 @@ export default function HeroSection() {
 
   const leftNodes = TECH_NODES.filter((n) => n.side === "left");
   const rightNodes = TECH_NODES.filter((n) => n.side === "right");
-  const gravityColors: [string, string] =
-    theme === "dark" ? ["#F4F3EF", "#A6A59F"] : ["#0A0A0A", "#62615C"];
+  const gravityColors =
+    theme === "dark" ? DARK_GRAVITY_COLORS : LIGHT_GRAVITY_COLORS;
 
   return (
     <section
@@ -274,9 +278,9 @@ export default function HeroSection() {
           })}
         </div>
 
-        {/* Centered Organic Grain-Compiled Portrait + Overlapping Gravity Headline */}
+        {/* Centered Organic Grain-Compiled Portrait + Crisp Gravity Headline */}
         <div className="relative flex w-full max-w-[740px] flex-col items-center text-center">
-          <div className="-mb-10 overflow-visible sm:-mb-14 lg:-mb-16">
+          <div className="mb-1 overflow-visible sm:mb-2 [mask-image:linear-gradient(to_bottom,black_82%,transparent_100%)]">
             <GrainPortrait />
           </div>
 
@@ -284,7 +288,7 @@ export default function HeroSection() {
             <h1 className="sr-only">Reliable software, engineered to ship.</h1>
             <div className="w-full max-w-[680px]" aria-hidden="true">
               <GravityLetters
-                lines={["Reliable software,", "engineered to ship."]}
+                lines={HERO_HEADLINE_LINES}
                 colors={gravityColors}
                 grain="dot"
                 grainSize={2.15}

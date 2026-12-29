@@ -68,6 +68,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
     const particlesRef = useRef<GrainParticle[]>([]);
     const sizeRef = useRef({ width: 0, height: 0, step: 2.2 });
     const lastPointerRef = useRef<{ x: number; y: number; t: number } | null>(null);
+    const wakeRef = useRef<() => void>(() => {});
     const [canvasReady, setCanvasReady] = useState(false);
 
     const triggerCollapse = (nx = 0.5, ny = 0.5) => {
@@ -85,6 +86,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
         p.vx = (dx / dist) * (0.9 + Math.random() * 1.8) + (Math.random() - 0.5) * 1.1;
         p.vy = -1.2 - Math.random() * 2.2;
       }
+      wakeRef.current();
     };
 
     const triggerRebuild = () => {
@@ -98,6 +100,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           p.delayMs = 0;
         }
       }
+      wakeRef.current();
     };
 
     useImperativeHandle(ref, () => ({
@@ -241,6 +244,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
         if (nextParticles.length > 0 && isMounted) {
           setCanvasReady(true);
         }
+        wakeRef.current();
       };
 
       const init = () => {
@@ -258,11 +262,10 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
       ro.observe(container);
 
       const tick = (now: number) => {
+        rafId = 0;
+        if (!isMounted) return;
         const { width, height, step } = sizeRef.current;
-        if (width === 0 || height === 0) {
-          rafId = requestAnimationFrame(tick);
-          return;
-        }
+        if (width === 0 || height === 0) return;
 
         ctx.clearRect(0, 0, width, height);
         const floorY = height - step * 0.6;
@@ -277,12 +280,14 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           ctx.textBaseline = "middle";
         }
 
-        const dotRadius = step * 0.44;
+        const dotRadius = step * 0.56;
+        let anyActive = false;
 
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
 
           if (p.returning) {
+            anyActive = true;
             const elapsed = now - p.returnStart - p.delayMs;
             if (elapsed > 0) {
               const progress = Math.min(1, elapsed / rebuildMs);
@@ -301,6 +306,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
               }
             }
           } else if (p.loose) {
+            anyActive = true;
             p.vy += g;
             p.vx *= 0.985;
             p.x += p.vx;
@@ -332,21 +338,35 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
               }
             }
           }
+        }
 
-          ctx.fillStyle = p.loose ? colors[1] : colors[0];
-          if (grain === "dot") {
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (grain === "square") {
-            ctx.fillRect(
-              p.x - dotRadius,
-              p.y - dotRadius,
-              dotRadius * 2,
-              dotRadius * 2,
-            );
-          } else {
+        if (grain === "dot") {
+          ctx.fillStyle = colors[0];
+          ctx.beginPath();
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            if (!p.loose) {
+              ctx.moveTo(p.x + dotRadius, p.y);
+              ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
+            }
+          }
+          ctx.fill();
+
+          ctx.fillStyle = colors[1];
+          ctx.beginPath();
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
             if (p.loose) {
+              ctx.moveTo(p.x + dotRadius, p.y);
+              ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
+            }
+          }
+          ctx.fill();
+        } else {
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            ctx.fillStyle = p.loose ? colors[1] : colors[0];
+            if (grain === "glyph" && p.loose) {
               ctx.fillText(p.char, p.x, p.y);
             } else {
               ctx.fillRect(
@@ -359,14 +379,22 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           }
         }
 
+        if (anyActive) {
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      wakeRef.current = () => {
+        if (!isMounted || rafId) return;
         rafId = requestAnimationFrame(tick);
       };
 
-      rafId = requestAnimationFrame(tick);
+      wakeRef.current();
 
       return () => {
         isMounted = false;
-        cancelAnimationFrame(rafId);
+        wakeRef.current = () => {};
+        if (rafId) cancelAnimationFrame(rafId);
         ro.disconnect();
       };
     }, [
@@ -398,6 +426,7 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
       const radius = cutWidth;
       const radiusSq = radius * radius;
       const particles = particlesRef.current;
+      let disturbed = false;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         if (p.loose && !p.returning) continue;
@@ -410,8 +439,10 @@ const GravityLetters = forwardRef<GravityLettersHandle, GravityLettersProps>(
           p.delayMs = 0;
           p.vx = vx * 2.2 + (Math.random() - 0.5) * 1.4;
           p.vy = vy * 1.2 - 0.6 + (Math.random() - 0.5) * 1.0;
+          disturbed = true;
         }
       }
+      if (disturbed) wakeRef.current();
     };
 
     const handlePointerLeave = () => {

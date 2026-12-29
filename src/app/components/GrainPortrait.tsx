@@ -745,7 +745,7 @@ export default function GrainPortrait() {
   return (
     <div
       ref={containerRef}
-      className="relative mx-auto flex h-100 w-100 items-center justify-center overflow-visible sm:h-97.5 sm:w-97.5 lg:h-107.5 lg:w-107.5 xl:h-115 xl:w-115"
+      className="relative mx-auto flex h-[300px] w-[300px] items-center justify-center overflow-visible sm:h-[330px] sm:w-[330px] lg:h-[360px] lg:w-[360px] xl:h-[390px] xl:w-[390px]"
       title={
         reducedMotion
           ? undefined
