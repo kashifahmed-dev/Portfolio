@@ -4,7 +4,9 @@ import Image from "next/image";
 import { ABOUT_METADATA, ENGINEERING_PRINCIPLES } from "@/data/portfolio";
 import DecryptedText from "@/components/tech/DecryptedText";
 import GlareHover from "@/components/GlareHover";
-import ShinyText from "@/components/ShinyText";
+import BlurText from "@/components/BlurText";
+import ScrollRevealText from "@/components/ScrollRevealText";
+import ScrambledText from "@/components/ScrambledText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
 import { AnimeStaggerGrid, RevealLine } from "./ScrollReveal";
 import { useMonochromeTheme } from "./PortfolioShell";
@@ -31,15 +33,14 @@ export default function AboutSection() {
 
             <h2
               id="about-title"
-              className="text-[clamp(2rem,4.2vw,3.3rem)] font-semibold leading-[1.02] tracking-[-0.035em]"
+              className="text-[clamp(2rem,4.2vw,3.3rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]"
             >
-              <ShinyText
+              <BlurText
                 text="About Kashif."
-                color={theme === "dark" ? "#d9d8d3" : "#1c1c1e"}
-                shineColor={theme === "dark" ? "#ffffff" : "#000000"}
-                speed={3.6}
-                delay={0.9}
-                shineWidth={35}
+                animateBy="letters"
+                delay={45}
+                direction="bottom"
+                className="text-[var(--ink)]"
               />
             </h2>
           </div>
@@ -101,12 +102,14 @@ export default function AboutSection() {
           {/* Right Column: Narrative Statement + Principles */}
           <div className="space-y-8 lg:col-span-7">
             <div className="space-y-4">
-              <p className="max-w-[54ch] text-[clamp(1.25rem,2.3vw,1.65rem)] font-medium leading-[1.38] tracking-[-0.02em] text-[var(--ink)]">
-                I enjoy taking software from schema design and local OS integration all the way to the finished web interface.
-              </p>
-              <p className="max-w-[62ch] text-[15px] leading-[1.72] text-[var(--muted)]">
-                While completing my BCA at ITM Dehradun, I build multi-service tools that solve concrete workflow problems—pairing TypeScript web frontends with Express, FastAPI, Electron, and C# .NET 10 services designed to stay reliable outside controlled demos.
-              </p>
+              <ScrollRevealText
+                text="I enjoy taking software from schema design and local OS integration all the way to the finished web interface."
+                className="max-w-[54ch] text-[clamp(1.25rem,2.3vw,1.65rem)] font-medium leading-[1.38] tracking-[-0.02em] text-[var(--ink)]"
+              />
+              <ScrambledText
+                text="While completing my BCA at ITM Dehradun, I build multi-service tools that solve concrete workflow problems—pairing TypeScript web frontends with Express, FastAPI, Electron, and C# .NET 10 services designed to stay reliable outside controlled demos."
+                className="max-w-[62ch] text-[15px] leading-[1.72] text-[var(--muted)]"
+              />
             </div>
 
             <RevealLine />

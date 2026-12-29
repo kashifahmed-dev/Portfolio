@@ -7,6 +7,7 @@ import StackSection from "./components/StackSection";
 import DecisionsSection from "./components/DecisionsSection";
 import AboutSection from "./components/AboutSection";
 import ContactSection from "./components/ContactSection";
+import { SectionPop } from "./components/ScrollReveal";
 
 export default function HomePage() {
   return (
@@ -22,10 +23,18 @@ export default function HomePage() {
             "NEXT.JS 16 · C# .NET 10 · MCP PROTOCOLS",
           ]}
         />
-        <MetricsStrip />
-        <ProjectsClient />
-        <StackSection />
-        <DecisionsSection />
+        <SectionPop variant="pop">
+          <MetricsStrip />
+        </SectionPop>
+        <SectionPop variant="rise">
+          <ProjectsClient />
+        </SectionPop>
+        <SectionPop variant="slideLeft">
+          <StackSection />
+        </SectionPop>
+        <SectionPop variant="slideRight">
+          <DecisionsSection />
+        </SectionPop>
         <VelocityDivider
           label="Engineering principles ribbon"
           velocity={32}
@@ -34,8 +43,12 @@ export default function HomePage() {
             "SAFETY BEFORE SPEED · CLARITY OVER NOISE",
           ]}
         />
-        <AboutSection />
-        <ContactSection />
+        <SectionPop variant="zoomPop">
+          <AboutSection />
+        </SectionPop>
+        <SectionPop variant="lift">
+          <ContactSection />
+        </SectionPop>
       </main>
     </>
   );

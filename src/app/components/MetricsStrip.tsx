@@ -50,7 +50,7 @@ export default function MetricsStrip() {
             <div
               key={item.code}
               data-anime-item
-              className="group relative flex flex-col justify-between gap-4 p-6 transition-colors duration-300 hover:bg-[var(--surface)] sm:border-b sm:border-[var(--rule)] sm:[&:nth-child(odd)]:border-r lg:border-b-0 lg:[&:nth-child(odd)]:border-r-0"
+              className="group relative flex flex-col justify-start gap-5 p-6 transition-colors duration-300 hover:bg-[var(--surface)] sm:border-b sm:border-[var(--rule)] sm:[&:nth-child(odd)]:border-r lg:border-b-0 lg:[&:nth-child(odd)]:border-r-0"
             >
               <div className="flex items-center justify-between font-mono text-[9.5px] tracking-[0.16em] text-[var(--subtle)]">
                 <span>{item.code}</span>

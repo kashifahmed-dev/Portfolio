@@ -154,7 +154,7 @@ export default function HeroSection() {
     <section
       id="hero"
       onMouseMove={handleMouseMove}
-      className="relative flex min-h-[calc(100dvh-72px)] w-full flex-col justify-between overflow-hidden px-4 py-3.5 sm:px-8 sm:py-4 lg:px-10"
+      className="relative flex min-h-[calc(100dvh-72px)] w-full flex-col justify-between overflow-hidden px-4 py-2.5 sm:px-8 sm:py-3 lg:px-10"
     >
       {/* Interactive DotGrid + Rotating Radar Rings + AnimatedBeam Leader Pulses */}
       <HeroBackdrop activeNode={activeNode} />
@@ -280,7 +280,7 @@ export default function HeroSection() {
 
         {/* Centered Organic Grain-Compiled Portrait + Crisp Gravity Headline */}
         <div className="relative flex w-full max-w-[740px] flex-col items-center text-center">
-          <div className="mb-1 overflow-visible sm:mb-2 [mask-image:linear-gradient(to_bottom,black_82%,transparent_100%)]">
+          <div className="-mb-2 overflow-visible sm:-mb-3 [mask-image:linear-gradient(to_bottom,black_82%,transparent_100%)]">
             <GrainPortrait />
           </div>
 
@@ -296,11 +296,11 @@ export default function HeroSection() {
                 cut
                 clickToCollapse
                 assembleOnLoad
-                className="mx-auto text-[clamp(2.35rem,5.2vw,4.35rem)] font-semibold leading-[1.06] tracking-[-0.03em]"
+                className="mx-auto text-[clamp(2.15rem,4.5vw,4.15rem)] font-semibold leading-[1.05] tracking-[-0.03em]"
               />
             </div>
 
-            <p className="mt-4 max-w-[560px] text-[15px] leading-[1.62] text-[var(--muted)] sm:text-[16px]">
+            <p className="mt-3 max-w-[560px] text-[14.5px] leading-[1.58] text-[var(--muted)] sm:text-[15.5px]">
               <strong className="font-medium text-[var(--ink)]">
                 Kashif Ahmead — Full-Stack &amp; Systems Developer
               </strong>{" "}
@@ -315,7 +315,7 @@ export default function HeroSection() {
               />
             </p>
             {/* Primary & Secondary CTAs */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <Magnet padding={48} magnetStrength={3} maxOffset={8}>
                 <Link
                   href="#projects"

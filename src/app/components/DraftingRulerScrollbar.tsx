@@ -78,13 +78,12 @@ export default function DraftingRulerScrollbar() {
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sections, setSections] = useState<PageSection[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [scrollDir, setScrollDir] = useState<"down" | "up">("down");
-
   const [bannerState, setBannerState] = useState<{
     id: string;
     label: string;
     key: number;
     visible: boolean;
+    dir: "down" | "up";
   } | null>(null);
 
   const prevActiveIdRef = useRef<string | null>(null);
@@ -123,14 +122,8 @@ export default function DraftingRulerScrollbar() {
           id: section.id,
           label: section.label,
           key: nextKey,
-          visible: false,
-        });
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            setBannerState((prev) =>
-              prev && prev.key === nextKey ? { ...prev, visible: true } : prev
-            );
-          });
+          visible: true,
+          dir: lastDirRef.current,
         });
       }
     },
@@ -180,7 +173,6 @@ export default function DraftingRulerScrollbar() {
         lastScrollYRef.current = y;
         if (nextDir !== lastDirRef.current) {
           lastDirRef.current = nextDir;
-          setScrollDir(nextDir);
         }
         setIsScrolling(true);
         if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
@@ -409,7 +401,7 @@ export default function DraftingRulerScrollbar() {
         aria-label="Page sections"
         onMouseEnter={() => setIsIndexHovering(true)}
         onMouseLeave={() => setIsIndexHovering(false)}
-        className={`pointer-events-none fixed bottom-5 right-[64px] top-[76px] z-30 hidden select-none flex-col items-end justify-between transition-opacity duration-300 lg:flex ${
+        className={`pointer-events-none fixed bottom-5 right-[64px] top-[76px] z-30 hidden select-none flex-col items-end justify-between transition-opacity duration-300 2xl:flex ${
           indexVisible ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -440,47 +432,55 @@ export default function DraftingRulerScrollbar() {
             {bannerState && (
               <div
                 key={bannerState.key}
-                className="flex items-center bg-[var(--bg)]/85 px-2 py-0.5 backdrop-blur-sm"
+                className="flex items-center overflow-visible bg-[var(--bg)]/85 px-2 py-0.5 backdrop-blur-sm"
               >
-                {bannerState.label.split("").map((char, idx) => {
-                  const isSpace = char === " ";
-                  const hiddenTransform =
-                    scrollDir === "up"
-                      ? "translateY(14px) rotate(12deg) scale(0.92)"
-                      : "translateY(-14px) rotate(-14deg) scale(0.92)";
-                  return (
-                    <span
-                      key={`${bannerState.key}-${idx}`}
-                      style={{
-                        transitionDelay: reduced ? "0ms" : `${idx * 26}ms`,
-                        transform:
-                          reduced || bannerVisible
-                            ? "translateY(0px) rotate(0deg) scale(1)"
-                            : hiddenTransform,
-                        opacity: bannerVisible ? 1 : 0,
-                      }}
-                      className={`inline-block font-sans text-[19px] font-bold tracking-[0.06em] text-[var(--ink)] transition-all duration-300 ease-out will-change-transform ${
-                        isSpace ? "w-[0.36em]" : ""
-                      }`}
-                    >
-                      {isSpace ? "\u00A0" : char}
-                    </span>
-                  );
-                })}
+                {(() => {
+                  const chars = bannerState.label.split("");
+                  const animClass = reduced
+                    ? ""
+                    : bannerState.dir === "up"
+                      ? "animate-rail-arc-up"
+                      : "animate-rail-arc-down";
+                  return chars.map((char, idx) => {
+                    const isSpace = char === " ";
+                    const arcX = (chars.length - 1 - idx) * 13 + 8;
+                    const arcY = 92 + idx * 10;
+                    return (
+                      <span
+                        key={`${bannerState.key}-${idx}`}
+                        style={
+                          reduced
+                            ? undefined
+                            : ({
+                                animationDelay: `${idx * 28}ms`,
+                                "--arc-x": `${arcX}px`,
+                                "--arc-y": `${arcY}px`,
+                              } as React.CSSProperties)
+                        }
+                        className={`inline-block origin-center font-sans text-[19px] font-bold tracking-[0.06em] text-[var(--ink)] will-change-transform ${animClass} ${
+                          isSpace ? "w-[0.36em]" : ""
+                        }`}
+                      >
+                        {isSpace ? "\u00A0" : char}
+                      </span>
+                    );
+                  });
+                })()}
               </div>
             )}
           </div>
         </div>
 
         {upcomingSections.length > 0 && (
-          <div className="flex flex-col items-end gap-0.5">
+          <div className="flex flex-col items-end gap-2">
             {upcomingSections.map((sec) => (
               <button
                 key={sec.id}
                 type="button"
                 data-cursor="JUMP"
                 onClick={() => jumpToSection(sec.id)}
-                className={`${indexVisible ? "pointer-events-auto" : "pointer-events-none"} cursor-pointer bg-[var(--bg)]/80 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--subtle)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]`}
+                style={{ writingMode: "vertical-rl" }}
+                className={`${indexVisible ? "pointer-events-auto" : "pointer-events-none"} rotate-180 cursor-pointer bg-[var(--bg)]/80 px-0.5 py-1.5 font-mono text-[10px] font-medium tracking-[0.18em] text-[var(--subtle)] backdrop-blur-sm transition-colors hover:text-[var(--ink)]`}
               >
                 {sec.label}
               </button>

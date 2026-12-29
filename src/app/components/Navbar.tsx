@@ -9,6 +9,7 @@ import { SITE_LINKS } from "@/data/portfolio";
 import BorderBeam from "@/components/tech/BorderBeam";
 import Magnet from "@/components/Magnet";
 import { useMonochromeTheme } from "./PortfolioShell";
+import { scrollToSectionEl, scrollToY, subscribeLenisScroll } from "@/lib/lenisBridge";
 
 interface NavItem {
   label: string;
@@ -38,7 +39,7 @@ export default function Navbar() {
       setScrolled(sy > 24);
       if (pathname !== "/") return;
 
-      const probe = sy + window.innerHeight * 0.35;
+      const triggerOffset = window.innerHeight * 0.35;
       const ordered: { id: string; key: NavItem["sectionId"] }[] = [
         { id: "projects", key: "projects" },
         { id: "stack", key: "stack" },
@@ -49,18 +50,48 @@ export default function Navbar() {
       let next: NavItem["sectionId"] = "home";
       for (const item of ordered) {
         const el = document.getElementById(item.id);
-        if (el && probe >= el.offsetTop) next = item.key;
+        if (el && el.getBoundingClientRect().top <= triggerOffset) {
+          next = item.key;
+        }
+      }
+      const scrollingEl = document.scrollingElement ?? document.documentElement;
+      const maxScroll = Math.max(0, scrollingEl.scrollHeight - window.innerHeight);
+      if (maxScroll > 0 && sy >= maxScroll - 24) {
+        next = "contact";
       }
       setActiveSection(next);
     };
     onScroll();
+    const unsubLenis = subscribeLenisScroll(() => onScroll());
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
+      unsubLenis();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
   }, [pathname]);
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: NavItem["sectionId"]
+  ) => {
+    setMobileOpen(false);
+    if (pathname !== "/") return;
+    if (sectionId === "home") {
+      e.preventDefault();
+      scrollToY(0);
+      if (window.location.hash) {
+        window.history.replaceState(null, "", "/");
+      }
+      return;
+    }
+    const target = document.getElementById(sectionId);
+    if (target) {
+      e.preventDefault();
+      scrollToSectionEl(target, -72);
+    }
+  };
 
   const isActive = (item: NavItem) => {
     if (pathname === "/projects") return item.sectionId === "projects";
@@ -108,6 +139,7 @@ export default function Navbar() {
         >
           <Link
             href="/"
+            onClick={(e) => handleNavClick(e, "home")}
             aria-label="Kashif Ahmead — Home"
             className={`group flex min-w-0 items-center ${ease} ${
               scrolled
@@ -170,6 +202,7 @@ export default function Navbar() {
                 <Link
                   key={item.label}
                   href={item.href}
+                  onClick={(e) => handleNavClick(e, item.sectionId)}
                   className={`relative whitespace-nowrap rounded-full px-3 py-1.5 font-mono text-[10.5px] tracking-[0.12em] transition-colors duration-200 ${
                     active
                       ? "font-medium text-[var(--pill-ink)]"
@@ -276,7 +309,7 @@ export default function Navbar() {
                 <Link
                   key={item.label}
                   href={item.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(e) => handleNavClick(e, item.sectionId)}
                   className="flex items-center justify-between border-b border-[var(--rule)] py-2.5 font-mono text-[12px] tracking-[0.12em] text-[var(--ink)] last:border-b-0"
                 >
                   <span>{item.label}</span>

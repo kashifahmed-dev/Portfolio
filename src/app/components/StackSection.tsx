@@ -35,9 +35,9 @@ import {
 import { CAPABILITY_MATRIX } from "@/data/portfolio";
 import DecryptedText from "@/components/tech/DecryptedText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
-import ShinyText from "@/components/ShinyText";
+import FoldText from "@/components/FoldText";
+import ScrambledText from "@/components/ScrambledText";
 import { AnimeStaggerGrid } from "./ScrollReveal";
-import { useMonochromeTheme } from "./PortfolioShell";
 
 function StackIcon({
   iconKey,
@@ -257,7 +257,6 @@ export default function StackSection() {
   const [activeSkill, setActiveSkill] = useState<string | null>(null);
   const [orbitPaused, setOrbitPaused] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
-  const { theme } = useMonochromeTheme();
 
   return (
     <section
@@ -275,20 +274,14 @@ export default function StackSection() {
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">]</span>
             </div>
 
-            <h2 className="text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
-              <ShinyText
-                text="Systems Stack."
-                color={theme === "dark" ? "#d9d8d3" : "#1c1c1e"}
-                shineColor={theme === "dark" ? "#ffffff" : "#000000"}
-                speed={3.4}
-                delay={1.0}
-                shineWidth={35}
-              />
+            <h2 className="text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
+              <FoldText text="Systems Stack." by="letters" />
             </h2>
 
-            <p className="max-w-[640px] text-[15px] leading-[1.62] text-[var(--muted)]">
-              Verified technologies shipped across Nexus, College Wise, Custom Homepage, and lightweight desktop tooling. Filter by layer or click any orbiting runtime node to inspect connections from browser UI to Windows agent.
-            </p>
+            <ScrambledText
+              text="Verified technologies shipped across Nexus, College Wise, Custom Homepage, and lightweight desktop tooling. Filter by layer or click any orbiting runtime node to inspect connections from browser UI to Windows agent."
+              className="max-w-[640px] text-[15px] leading-[1.62] text-[var(--muted)]"
+            />
           </div>
 
           {/* Controls: View Toggle + Layer Filter Tabs */}

@@ -21,8 +21,10 @@ export default function SmoothScroll() {
 
     const lenis = new Lenis({
       autoRaf: true,
-      lerp: 0.085,
-      wheelMultiplier: 0.95,
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.4,
       smoothWheel: true,
       syncTouch: false,
       anchors: true,

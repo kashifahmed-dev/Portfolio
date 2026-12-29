@@ -23,7 +23,8 @@ import {
 import DecryptedText from "@/components/tech/DecryptedText";
 import SpotlightCard from "@/components/tech/SpotlightCard";
 import DotGrid from "@/components/DotGrid";
-import ShinyText from "@/components/ShinyText";
+import ScrollFloat from "@/components/ScrollFloat";
+import ScrambledText from "@/components/ScrambledText";
 import GlareHover from "@/components/GlareHover";
 import Magnet from "@/components/Magnet";
 import { AnimeStaggerGrid } from "@/app/components/ScrollReveal";
@@ -525,36 +526,32 @@ export default function ProjectsClient({ standalone = false }: { standalone?: bo
               <span aria-hidden="true" className="relative z-10 text-[var(--muted)]">+</span>
             </div>
 
-            <HeadingTag className="text-[clamp(2.1rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
-              <ShinyText
-                text="Selected Systems & Builds."
-                color={theme === "dark" ? "#d9d8d3" : "#1c1c1e"}
-                shineColor={theme === "dark" ? "#ffffff" : "#000000"}
-                speed={3.6}
-                delay={1.2}
-                shineWidth={35}
-              />
+            <HeadingTag className="text-[clamp(2.1rem,4.5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)]">
+              <ScrollFloat text="Selected Systems & Builds." />
             </HeadingTag>
 
-            <p className="max-w-[650px] text-[15px] leading-[1.62] text-[var(--muted)]">
-              Pinned engineering work from{" "}
-              <a
-                href="https://github.com/kashifahmed-dev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-[13px] text-[var(--ink)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--ink)]"
-              >
-                github.com/kashifahmed-dev
-              </a>
-              —spanning autonomous Windows AI agents, Next.js web platforms, and zero-framework desktop UI environments. Click any schematic node or dossier icon to inspect full architecture notes.
-            </p>
+            <div className="max-w-[650px] space-y-1.5 text-[15px] leading-[1.62] text-[var(--muted)]">
+              <p>
+                Pinned engineering work from{" "}
+                <a
+                  href="https://github.com/kashifahmed-dev"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-[13px] text-[var(--ink)] underline decoration-[var(--rule-strong)] underline-offset-4 transition-colors hover:decoration-[var(--ink)]"
+                >
+                  github.com/kashifahmed-dev
+                </a>
+                .
+              </p>
+              <ScrambledText text="Spanning autonomous Windows AI agents, Next.js web platforms, and zero-framework desktop UI environments. Click any schematic node or dossier icon to inspect full architecture notes." />
+            </div>
           </div>
 
           {/* Interactive category filter bar with spring layoutId indicator */}
           <div
             role="tablist"
             aria-label="Filter projects by category"
-            className="inline-flex flex-wrap items-center gap-1 rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)] p-1"
+            className="inline-flex shrink-0 flex-wrap items-center gap-1 rounded-[4px] border border-[var(--rule-strong)] bg-[var(--surface)] p-1 sm:flex-nowrap"
           >
             {PROJECT_CATEGORIES.map((category) => {
               const count =
@@ -569,7 +566,7 @@ export default function ProjectsClient({ standalone = false }: { standalone?: bo
                   role="tab"
                   aria-selected={active}
                   onClick={() => setSelectedCategory(category)}
-                  className={`relative cursor-pointer rounded-[3px] px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] transition-colors ${
+                  className={`relative cursor-pointer whitespace-nowrap rounded-[3px] px-2.5 py-1.5 font-mono text-[10px] tracking-[0.12em] transition-colors ${
                     active
                       ? "font-medium text-[var(--pill-ink)]"
                       : "text-[var(--muted)] hover:text-[var(--ink)]"
